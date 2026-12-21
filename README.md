@@ -4,7 +4,17 @@ Thread is an independent prototype for discovering, testing and applying operati
 
 [Open the document demo](https://thread-operations.graciouscardinal64.chatgpt.site/#documents) · [Generate a workspace](https://thread-operations.graciouscardinal64.chatgpt.site/#generate) · [Explore the map](https://thread-operations.graciouscardinal64.chatgpt.site/#construction)
 
-## Release 12
+## Release 18 | Ferrybank Aggregates
+
+[Start the guided migration](https://thread-operations.graciouscardinal64.chatgpt.site/#import) · [Dispatch](https://thread-operations.graciouscardinal64.chatgpt.site/#company) · [Team](https://thread-operations.graciouscardinal64.chatgpt.site/#team) · [Run the benchmark](https://thread-operations.graciouscardinal64.chatgpt.site/#benchmark)
+
+1. Review the repeated row. Confirm the fictional duplicate, exclude it and load the four remaining orders. Imports replace the session ledger. Undo restores one previous ledger.
+2. On Canal Civil order 303 enter 1440. The sample agreement bills 16 accepted tonnes and half the disputed four. Only this customer gets those terms. Approval is separate. Try 1234 or defer and see approval close.
+3. Create a new delivery for that customer. Dispatch it, confirm receipt, change accepted quantity to 16 and inspect the draft. Select steps in the chain to see the evidence. Approved totals exclude historical invoices.
+4. Open Team & access. Enable EMP-02, assign a laptop, record induction and obtain manager approval. Put the employee on duty, offboard them and check that dispatch stops. Recover the device and switch back to EMP-01.
+5. Export the company history and team handover before refreshing. Both are simulations in tab memory. Saved versions apply only to the separate workspaces. Use fictional information only.
+
+## Additional experiments
 
 [Guided tour](https://thread-operations.graciouscardinal64.chatgpt.site/) · [60-second film](https://thread-operations.graciouscardinal64.chatgpt.site/thread.mp4) · [Case study](CASE-STUDY.md) · [Architecture](ARCHITECTURE.md)
 

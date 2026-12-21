@@ -1,5 +1,5 @@
-let firm=Company.create(),focusOrder='103'
-function resetFirm(){roster=Team.create();firm=Company.create();focusOrder='103'}
+let previousLedger=null,firm=Company.create(),focusOrder='103'
+function resetFirm(){previousLedger=null;roster=Team.create();firm=Company.create();focusOrder='103'}
 function firmView(id=focusOrder){
  page=-2
  all('nav button').forEach(b=>b.setAttribute('aria-current','false'))
@@ -14,19 +14,54 @@ function firmView(id=focusOrder){
  main.innerHTML=`<section class="firm"><div class="heading"><div><div class="label">FICTIONAL COMPANY · DAY 01</div><h1>Ferrybank Aggregates</h1></div>
  <div class="release-tools" id="companyTools"><button id="ledger">Export evidence ↓</button></div></div>
  <div class="ribbon">${[['Order value',euro(t.exposure)],['Awaiting review',t.held],['Approved drafts · ex VAT',euro(t.ready)]].map(([l,v])=>`<div>${l}<strong>${v}</strong></div>`).join('')}</div>
- <div class="desk"><aside><h3>Dispatch board</h3>${c.orders.slice().sort((a,b)=>a.slot-b.slot).map(o=>`<button data-order="${o.id}" aria-pressed="${o===r}"><strong>${hour(o.slot)} · ${o.truck} / #${o.id}</strong>${customer(o)} · ${o.approved?'Reviewed':o.stage}</button>`).join('')}</aside>
+ <div class="desk"><aside><h3>${c.mapping?'Imported orders':'Dispatch board'}</h3>${c.orders.slice().sort((a,b)=>a.slot-b.slot).map(o=>`<button data-order="${o.id}" aria-pressed="${o===r}"><strong>${hour(o.slot)} · ${o.truck} / #${o.id}</strong>${customer(o)} · ${o.approved?'Reviewed':o.stage}</button>`).join('')}</aside>
  <article><div class="label">ORDER ${r.id} · ${r.stage}</div><h2>${customer(r)}</h2>
  <div class="chain">${[r.customer,'#'+r.id,r.truck+' · '+hour(r.slot),r.stage==='Delivered'?r.ref:r.stage,r.approved?preview:'Pending'].map(x=>'<span>'+safe(x)+'</span>').join('')}</div>
- <p>${safe(r.source)} · ${r.s} t at ${euro(r.rate)}/t</p>
+ <p>${safe(r.source)} · ${r.s} t at ${euro(r.rate)}/t · ${r.a} t accepted</p>
+ ${r.original?`<details class="sourceRow"><summary>Source evidence · ${r.actual===null?'Open draft':euro(r.actual)+' historical'}</summary><p>${r.original.map(safe).join(' · ')}</p><small>${safe(c.mapping.join(' / '))}</small></details>`:''}
  <div id="terms">${r.stage==='Scheduled'?number('slot',r.slot,19,'Departure hour')+action('schedule','Reschedule')+action('dispatch','Dispatch truck'):r.stage==='Dispatched'?action('receive','Confirm full delivery'):`
  <div class="release-tools">${number('tonnes',r.a,r.s,'Accepted tonnes') }${action('correct','Update docket')}</div>
  <p>${r.s-r.a} t disputed · Policy preview <b>${preview}</b></p>
  <div class="release-tools">${labels.map((l,i)=>`<button data-policy="${i}" aria-pressed="${r.policy===i}">${l} · ${euro(Company.amount(r,i))}</button>`).join('')}</div>
  ${r.approved?'<strong>Reviewed · '+preview+'</strong>':r.policy===null?'Select agreed terms to review a draft.':action('approve','Approve '+preview)}`}</div>
  <p role="alert" id="firmError"></p><h3>Decision history</h3>
- ${c.events.slice().reverse().filter(e=>e.id===r.id).map(e=>`<p>v${e.revision} · ${safe(e.action)} · ${e.before.a} → ${e.after.a} t · approved total ${euro(e.prior.ready)} → ${euro(e.total.ready)}</p>`).join('')||'No changes yet.'}</article></div></section>`
- $("#companyTools").insertAdjacentHTML("afterbegin",'<button id="migrate">Import CSV</button>');$("#migrate").onclick=importView; if(c.mapping)termsView(r)
+ ${c.events.slice().reverse().filter(e=>e.id===r.id||e.ids?.includes(r.id)).map(e=>`<p>v${e.revision} · ${safe(e.action)} · ${e.before?e.before.a+' → '+e.after.a+' t':e.role+' · '+(e.expected===null?'Deferred':euro(e.expected))+' · '+e.ids.length+' orders'} · approved total ${euro(e.prior.ready)} → ${euro(e.total.ready)}</p>`).join('')||'No changes yet.'}</article></div></section>`
+ $("#companyTools").insertAdjacentHTML("afterbegin",'<button id="migrate">Import CSV</button>');$("#migrate").onclick=importView; if(c.mapping&&r.stage==='Delivered'){
+  termsView(r)
+  if(r.live)$('#terms').insertAdjacentHTML('afterbegin',number('tonnes',r.a,r.s,'Accepted tonnes')+action('correct','Update docket'))
+ }
+ $('#companyTools').insertAdjacentHTML('afterbegin','<button id="booking">New order</button>')
+ $('#booking').onclick=()=>{
+  modal(`<h2>Schedule a delivery</h2><form id="bookForm"><label>Customer<select class="fieldbox" id="bookClient">${c.customers.map(x=>`<option value="${x.id}" ${x.id===r.customer?'selected':''}>${safe(x.name)}</option>`).join('')}</select></label>
+  <label>Truck<select class="fieldbox" id="bookTruck"><option>T1</option><option>T2</option></select></label>
+  ${number('bookTime',14,19,'Departure hour')}${number('bookSize',20,100,'Tonnes')}${number('bookRate',80,10000,'Whole euros per tonne')}
+  <p role="alert" id="bookError"></p><button class="primary">Add to schedule</button></form>`)
+  $('#bookForm').onsubmit=e=>{
+   e.preventDefault()
+   try{
+    const id=Company.book(c,$('#bookClient').value,$('#bookTruck').value,$('#bookTime').valueAsNumber,$('#bookSize').valueAsNumber,$('#bookRate').valueAsNumber*100)
+    dialog.close();firmView(id)
+   }catch(err){$('#bookError').textContent=err.message}
+  }
+ }
+ if(previousLedger){
+  $('#companyTools').insertAdjacentHTML('beforeend','<button id="undoLedger">Undo import</button>')
+  $('#undoLedger').onclick=()=>{
+   modal('<h2>Restore the prior ledger?</h2><p>This discards changes made to the imported orders. Export evidence first if needed.</p><button id="restoreLedger">Restore prior ledger</button>')
+   $('#restoreLedger').onclick=()=>{firm=previousLedger.firm;focusOrder=previousLedger.id;previousLedger=null;dialog.close();firmView()}
+  }
+ }
  teamPanel()
+ const list=$('.desk aside'),item=list.querySelector('[aria-pressed=true]')
+ list.scrollTop=Math.max(0,item.offsetTop-list.offsetTop-list.clientHeight/2)
+ const nodes=all('.chain span')
+ const descriptions=[customer(r),'Order value · '+euro(r.s*r.rate),r.original?'Imported history · time and truck are placeholders':'Booked at '+hour(r.slot),r.a+' t accepted · '+(r.s-r.a)+' t disputed',r.approved?'Approved draft · '+preview:'Awaiting approval · '+preview]
+ nodes.forEach((node,i)=>{
+  const b=document.createElement('button')
+  b.textContent=node.textContent;b.title='Inspect '+b.textContent;node.replaceChildren(b)
+  b.onclick=()=>{nodes.forEach(n=>n.classList.remove('lit'));nodes.slice(0,i+1).forEach(n=>n.classList.add('lit'));$('#trace').innerHTML=descriptions[i]}
+ })
+ $('.chain').insertAdjacentHTML('afterend','<p id="trace" role="status">Choose a step to trace its evidence.</p>')
  function run(k,v){
   try{const dispatch=['dispatch','receive'].includes(k);if(dispatch&&!Team.can(roster,'dispatch'))throw Error('Dispatch access required');Company.change(c,r.id,k,v,rev);c.events.at(-1).actor=dispatch?roster.actor:'Reviewer';firmView()}catch(e){$('#firmError').textContent=e.message}
  }

@@ -78,13 +78,19 @@ if(typeof module!=='undefined')module.exports=Migration
 function importView(){
  page=-2
  main.innerHTML=`<section class="firm"><button id="leaveImport">← Company</button><h1>Rehearse a migration</h1>
- <article><p>Synthetic CSV only. The sample contains a duplicate. Compare the records and remove the repeated line to continue. Blank amounts are open drafts. Zero means a historical hold.</p>
+ <article><div class="label">01 &nbsp; VALIDATE &nbsp; → &nbsp; 02 &nbsp; ASK ACCOUNTS &nbsp; → &nbsp; 03 &nbsp; REVIEW</div><p>Synthetic CSV only. The sample contains a duplicate. Compare the records and remove the repeated line to continue. Blank amounts are open drafts. Zero means a historical hold.</p>
  <input type="file" id="batchFile" accept=".csv"><textarea aria-label="CSV records" id="staging" rows="9" style="width:100%;margin:16px 0"></textarea>
- <button class="primary" id="inspectBatch">Validate records</button><div id="issues" role="status"></div></article></section>`
+ <button id="fixSample">Review repeated row</button> <button class="primary" id="inspectBatch">Validate records</button><div id="issues" role="status"></div></article></section>`
  $('#leaveImport').onclick=()=>firmView()
  const area=$('#staging'),out=$('#issues')
  area.value=Migration.sample
- area.oninput=()=>out.replaceChildren()
+ area.oninput=()=>{out.replaceChildren();$('#fixSample').hidden=area.value!==Migration.sample}
+ $('#fixSample').onclick=()=>{
+  modal('<h2>Two entries. One docket?</h2><p>Records 4 and 5 both list Canal Civil, order 303, ticket F03, 20 t delivered and 16 t accepted. For this exercise the operator confirms a duplicate entry.</p><button class="primary" id="excludeSample">Exclude record 5 and recheck</button>')
+  $('#excludeSample').onclick=()=>{
+   dialog.close();area.value=Migration.sample.split('\n').filter((_,i)=>i!==4).join('\n');area.oninput();$('#inspectBatch').click()
+  }
+ }
  $('#batchFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return
   out.replaceChildren()
@@ -98,7 +104,11 @@ function importView(){
    ${batch.errors.slice(0,20).map(e=>'<p>Record '+e.line+' · '+e.problem+'</p>').join('')}
    <p>Customers → orders → dockets → historical drafts. The import replaces the company order ledger. Export current evidence first.</p>
    <button id="commitImport" ${batch.errors.length?'disabled':''}>Replace ledger & review</button>`
-   $('#commitImport').onclick=()=>{firm=Migration.commit(batch);firmView(firm.orders[0].id)}
+   $('#commitImport').onclick=()=>{
+    const next=Migration.commit(batch)
+    if(area.value===Migration.sample.split('\n').filter((_,i)=>i!==4).join('\n'))next.exclusion={record:5,reason:'Sample duplicate',original:Migration.sample.split('\n')[4]}
+    previousLedger={firm,id:focusOrder};firm=next;firmView((firm.orders.find(r=>r.actual===null)||firm.orders[0]).id)
+   }
   }catch(e){out.textContent=e.message}
  }
  $('#inspectBatch').click()
@@ -107,12 +117,13 @@ function termsView(r){
  const info=Migration.review(firm,r.customer),p=info.probe
  $('#terms').innerHTML=`<h3>Which terms apply to this customer?</h3>
  <p>${info.count} historical drafts · ${info.possible.length} possible rules. Test a hypothetical ${p.s} t delivery at ${euro(p.rate)}/t with ${p.a} t accepted.</p>
+ ${firm.exclusion&&r.id==='303'&&!r.review?'<p class="notice">Try the sample agreement. Bill 16 t plus half the 4 t in dispute. At €80/t, accounts expects €1,440.</p>':''}
  <form id="ownerTerms"><label>Expected draft excluding VAT (€)<input class="fieldbox" required id="expectedDraft" type="number" min="0" max="999999999" step=".01"></label>
  <label>Simulated reviewer <select id="reviewRole"><option>Accounts</option><option>Owner</option></select></label>
  <p>Applying terms reopens every draft for this customer. Other customers stay unchanged.</p>
  <button class="primary">Replay answer</button> <button type="button" id="defer">Ask accounts later</button></form>
  <p>${r.review?safe(r.review.reason)+' · '+r.review.role+' · '+(r.review.expected===null?'No amount':euro(r.review.expected)):''}</p>
- ${r.pending?'Approval blocked pending a unique rule.':`<strong>${['Signed','Accepted','Hold disputed load','Half the dispute','Accepted up to 2 t disputed, otherwise hold'][r.policy]} · ${euro(Company.amount(r,r.policy))}</strong> ${r.approved?'Approved':'<button data-act="approve">Approve draft</button>'}`}`
+ ${r.actual!=null?'Historical amount · '+euro(r.actual)+' · evidence only':r.pending?'Approval blocked pending a unique rule.':`<strong>${['Signed','Accepted','Hold disputed load','Half the dispute','Accepted up to 2 t disputed, otherwise hold'][r.policy]} · ${euro(Company.amount(r,r.policy))}</strong> ${r.approved?'Approved':'<button data-act="approve">Approve draft</button>'}`}`
  function answer(n){Migration.decide(firm,r.customer,n,$('#reviewRole').value);firmView()}
  $('#ownerTerms').onsubmit=e=>{e.preventDefault();answer(Math.round($('#expectedDraft').valueAsNumber*100))}
  $('#defer').onclick=()=>answer(null)
