@@ -6,7 +6,7 @@ let error
 w.addEventListener('error',e=>error=e.message)
 get('dialog').showModal=function(){this.open=true};get('dialog').close=function(){this.open=false}
 w.HTMLElement.prototype.scrollIntoView=()=>{}
-w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('map.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('interview.js')+'\n'+read('conversation.js')+'\n'+read('builder.js')+'\n'+read('documents.js')+'\n'+read('inbox.js')+'\n'+read('vault.js')+'\n'+read('scenario.js')+'\n'+read('lab.js')+'\n'+read('studio.js'))
+w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('map.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('interview.js')+'\n'+read('conversation.js')+'\n'+read('builder.js')+'\n'+read('documents.js')+'\n'+read('inbox.js')+'\n'+read('vault.js')+'\n'+read('scenario.js')+'\n'+read('lab.js')+'\n'+read('ask.js')+'\n'+read('studio.js'))
 click('[data-page="0"]');assert.equal(get('.sum').textContent,'€1,280')
 input('#quantity',9);assert.equal(get('.sum').textContent,'€720')
 click('#find');click('.close');click('#decide');input('#answer','1280');click('form button')
@@ -114,3 +114,18 @@ click('[data-page="4"]');click('#reset');click('#confirm');click('#scenario');cl
 assert.match(get('.gate').textContent,/Already reserved €300/)
 input('[name=job]','L104');assert(get('#reserve').disabled);assert(!get('#override').disabled)
 click('#exitLab');console.log('Scenario controls passed')
+click('[data-page="4"]');click('[data-sector="0"]');click('#ask')
+function ask(q,re){
+ input('.chat input',q);click('.chat form button')
+ const msg=get('#messages article:last-child p').textContent
+ assert.match(msg,re)
+}
+ask('Why is L102 blocked?',/Wind/)
+ask('What about L103?',/sign-off/)
+ask('What if the limit is 30?',/Preview/)
+ask('delay L101 by 5 hours',/day 7/)
+ask('Approve L103',/Read only/)
+ask('Which jobs are ready?',/Ready/)
+ask('Check invoices',/documents loaded/)
+ask('weather tomorrow',/I can explain/)
+console.log('Ask controls passed')

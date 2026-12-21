@@ -126,5 +126,12 @@ const Inbox=(()=>{
   modal('<h2>Replace inbox?</h2><p>This loads the three sample files and clears current inbox corrections.</p><button class="primary" id="replaceDocs">Replace inbox</button>')
   $('#replaceDocs').onclick=()=>{dialog.close();ingest(samples,true)}
  }
- return {render,clear,loadExample,ingest}
+ function digest(){
+  if(loading||errors.length)return 'Check Documents for pending files or errors.'
+  if(!batch.length)return 'No documents loaded. Open Documents to import a sample pack.'
+  const facts=collect('statements').filter(x=>!x.excluded), invoices=collect('invoices'), joined=Documents.reconcile(collect('deliveries'),invoices)
+  const conflicts=Compiler.extract(facts.map(x=>x.text).join('\n')).conflicts
+  return batch.length+' files · '+invoices.length+' invoices · '+joined.rows.filter(x=>!x.errors.length).length+' clean matches. '+conflicts.length+' policy conflicts. '+conflicts.join(' ')
+ }
+ return {render,clear,loadExample,ingest,digest}
 })()
