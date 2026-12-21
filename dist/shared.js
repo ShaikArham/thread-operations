@@ -1,8 +1,10 @@
 const TeamRoom=(()=>{
  const screens={'':'Overview',company:'Dispatch',orders:'Order review',deliveries:'Deliveries',documents:'Documents',rules:'Rule replay',team:'Team',activity:'Activity',data:'Import & export',lab:'Tools',shared:'Team room'}
  let active=false,screen='shared',lastOrder
+ try{lastOrder=sessionStorage.getItem('thread-order')}catch{}
  try{active=localStorage.getItem('thread-shared')==='on'}catch{}
  function mode(on){
+  if(!on)try{sessionStorage.removeItem('thread-order')}catch{}
   active=on
   try{localStorage.setItem('thread-shared',on?'on':'off')}catch{}
   document.body.classList.toggle('connected',on)
@@ -38,7 +40,7 @@ const TeamRoom=(()=>{
    const res=await fetch('/api/workspace'+(poll?'?rev='+room.rev:''),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,rev:room?.rev})}:{cache:'no-store'})
    const data=await res.json()
    if(token!==generation)return
-   if(res.status===401&&!body){if(dialog.open&&$('#roomCode'))dialog.close();const lost=!!room;room=null;mode(false);lastOrder=null;draw();if(lost)info(data.error);return}
+   if(res.status===401&&body?.action!=='join'){if(dialog.open&&$('#roomCode'))dialog.close();const lost=!!room;room=null;mode(false);lastOrder=null;draw();if(lost)info(data.error);return}
    if(!res.ok){
     if(res.status===409)stale=true
     info(data.error||'Unable to save. Refresh and check your order.')
@@ -48,7 +50,7 @@ const TeamRoom=(()=>{
    if(poll&&(dialog.open||dirty||$('#room')?.querySelector('input:focus,select:focus'))){stale=true;info('New changes available. Copy any unsaved text, then refresh.');return}
    room=data.book?data:null
    mode(!!room)
-   if(!room)lastOrder=null
+   if(!room||['create','join'].includes(body?.action))selected=lastOrder=null
    if(['book','batch'].includes(body?.action)){selected=room.book.orders.at(-1).id;tab='Orders'}
    if(!room)tab='Orders'
    draw()
@@ -170,6 +172,7 @@ const TeamRoom=(()=>{
   if(room){
    const o=room.book.orders.find(x=>x.id===selected)||room.book.orders.find(x=>x.submission)||room.book.orders[2]
    selected=lastOrder=o.id
+   try{sessionStorage.setItem('thread-order',o.id)}catch{}
    if(!tabs.includes(tab)&&tab!=='New delivery')tabs.unshift(tab)
   }
   if(!tabs.includes('Dashboard'))tabs.push('Dashboard')
@@ -178,6 +181,8 @@ const TeamRoom=(()=>{
   if(room&&canEdit())tabs.push('New delivery')
   const host=$('#roomBody')
   if(!room){host.innerHTML=start();info('');return}
+  $('#room h1').textContent=({Dashboard:'Dashboard',Tasks:'My tasks',Exceptions:'Exceptions','New delivery':'New delivery',Replay:'Rule replay',Evidence:'Documents',People:'Team',Activity:'Activity',Orders:['company','orders','deliveries'].includes(screen)?screens[screen]:'Orders'})[tab]||screens[screen]
+  if(screen==='shared'&&tab==='Orders')$('#room h1').textContent='Team room'
   const o=room.book.orders.find(x=>x.id===selected)
   const panels={Dashboard:dashboard,Exceptions:exceptions,Tasks:tasks,Orders:orders,People:people,Activity:()=>'<article><h2>Recent activity</h2>'+events()+'</article>','New delivery':booking,Evidence:()=>evidence(o),Replay:()=>replay(o),Data:exchange,Tools:tools,Overview:()=>'<div id="sharedMap"></div>'}
   host.innerHTML=`<div class="rmLine rmMeta"><label>Working order<select id="rmOrder">${room.book.orders.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>#${x.id} · ${person(x.customer)} · ${status(x)}</option>`).join('')}</select></label><small>${role()} · ${nameOf(room.me)} · Revision ${room.rev}</small>${btn('local','Local demo')}</div><div class="rmActions rmTabs">${tabs.map(t=>btn('tab/'+t,t==='Tasks'?t+' · '+room.book.orders.filter(o=>o.assignee===room.me).length:t,t===tab?'solid':'')).join('')}</div>${panels[tab]()}`
@@ -185,6 +190,7 @@ const TeamRoom=(()=>{
    if(dirty&&!confirm('Discard unsaved input?')){e.target.value=selected;return}
    selected=e.target.value;draw()
   }
+  all('.rmTabs button').forEach(el=>el.setAttribute('aria-pressed',String(el.classList.contains('solid'))))
   if(tab==='Overview')overview(room.book,$('#sharedMap'),selected)
   if(tab==='Replay')runReplay(o)
   info('')

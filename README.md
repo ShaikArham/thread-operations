@@ -33,7 +33,9 @@ The optional walkthrough uses an isolated copy of the order. Enter an estimate, 
 4. Return it with a reason from the phone. On the laptop change accepted tonnes to 15, save the correction and resubmit. The revised draft is €1,400. Approve on the phone and check **Activity** on either device.
 5. The owner can revoke access or delete the test workspace in **People**. Closing a tab leaves the records in storage.
 
-See [persistence and access limits](ARCHITECTURE.md#team-room). The Team page remains a local staffing simulation.
+See [persistence and access limits](ARCHITECTURE.md#team-room). While connected, use the sidebar to follow a working order through Overview, Dispatch, Order review, Documents, Rule replay, Deliveries and Activity. Team manages access and fictional aliases. **Dashboard** opens totals by stage and **Tasks** lists assignments. Choose **Local demo** to switch back without deleting the workspace. Return via **Team room**.
+
+**Profile access** uses a private single-use code and a session cookie. Save a profile sign-in code before signing out. Redeeming it preserves the seat and ends its previous session. A separate owner recovery code transfers ownership to a new seat. Neither code verifies a real-world identity.
 
 ## Run locally
 
@@ -68,3 +70,5 @@ The current order follows you between dispatch, order review, evidence, billing,
 The film widget includes the original product tour and [Why I built Thread](https://thread-operations.graciouscardinal64.chatgpt.site/why.mp4), an independent response to [Dubsof’s founders’ letter](https://dubsof.com/letter). Both use local Kokoro synthetic narration and optional English captions. The builder film illustrates two possible rules with fictional figures. It does not represent a Dubsof customer or engagement.
 
 Run `node room-browser.cjs` with the same Playwright setup to test four isolated profiles against the hosted API. This creates a temporary fictional workspace and deletes it in cleanup.
+
+Run `node connected-browser.cjs` to exercise shared navigation, batch entry, assignment, dashboard drill-down, CSV export and sign-in on desktop and phone layouts. The test only uses fresh browser contexts and fictional orders.

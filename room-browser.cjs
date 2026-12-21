@@ -9,7 +9,7 @@ const click=async(p,key)=>{
  await p.waitForSelector('#room:not([inert])')
 }
 const visible=(p,key)=>button(p,key).waitFor()
-const text=(p,str)=>p.locator('#room').getByText(str,{exact:false}).first().waitFor()
+const text=(p,str)=>p.locator('#room').getByText(str,{exact:false}).filter({visible:true}).first().waitFor()
 const errors=[]
 async function seat(b,width){
  const mobile=width<800

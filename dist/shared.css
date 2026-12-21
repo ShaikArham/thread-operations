@@ -10,8 +10,8 @@
 .rmSplit.ledger{grid-template-columns:minmax(245px,1fr) 2fr}
 .rmActions,.rmLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
 .rmLine{justify-content:space-between}
-#room button:not([data-node]){border:1px solid #cddfda;padding:10px 14px;min-height:44px;background:white;color:#17453f;border-radius:12px;font-size:14px;font-weight:700;transition:background .2s,transform .2s}
-#room button:not([data-node]):hover,#room .chosen{background:#d9f7e9;transform:translateY(-1px)}
+#room button:where(:not([data-node])){border:1px solid #cddfda;padding:10px 14px;min-height:44px;background:white;color:#17453f;border-radius:12px;font-size:14px;font-weight:700;transition:background .2s,transform .2s}
+#room button:where(:not([data-node])):hover,#room .chosen{background:#d9f7e9;transform:translateY(-1px)}
 #room .solid{background:#114840;color:white}
 #room .solid:hover{background:#186356}
 #room .danger{color:#a03933}
