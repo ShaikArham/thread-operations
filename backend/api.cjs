@@ -1,3 +1,4 @@
+const inspect=require('./insights.cjs')
 const Company=require('../dist/company.js')
 const Contracts=require('../dist/contract.js')
 const DAY=86400000, cookie='__Host-thread'
@@ -14,7 +15,7 @@ function reply(data,session,status=200){
 function view(state,me,rev){
  const {members,invites,book,history}=state
  const people=members.map(({id,role,alias})=>({id,role,alias}))
- return {rev,me:me.id,backupUntil:me.backup?.until,expires:me.expires,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
+ return {rev,insights:inspect(book),me:me.id,backupUntil:me.backup?.until,expires:me.expires,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
 }
 function record(s,user,action,detail={},order=null){
  s.history.unshift({at:Date.now(),by:user.id,role:user.role,action,order,...detail})
@@ -73,7 +74,7 @@ function change(s,me,input){
   }
   const old=o.a,approved=o.approved
   try{Company.change(b,id,action,value)}catch(e){valid(false,e.message)}
-  if(action==='correct')o.policy=null
+  if(action==='correct'){o.policy=null;delete o.approvedCents}
   record(s,me,action,{note,old,accepted:o.a,slot:o.slot,cleared:approved},id)
   b.events=[]
   return
@@ -95,6 +96,7 @@ function change(s,me,input){
    valid(p.ok&&p.amount===o.submission.amount&&p.policy===o.submission.policy&&o.a===o.submission.accepted&&p.evidence[0].id===o.submission.agreement&&!(p.policy===2&&o.a<o.s),'Terms changed. Return this draft.')
    Company.change(b,id,'policy',p.policy)
    Contracts.approve({order:o,book:b,issue:'clean',evidence:p},b.revision)
+   o.approvedCents=p.amount
    b.events=[]
   }
   record(s,me,action,{note,...o.submission,by:me.id,submittedBy:o.submission.by},id)

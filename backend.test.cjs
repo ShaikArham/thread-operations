@@ -134,3 +134,16 @@ test('assignment eligibility, automatic return routing and revoked seats',async(
  await a('revoke',{target:'M3',rev:8})
  assert.equal((await a()).book.orders[2].assignee,undefined)
 })
+test('disputed approval distinguishes rules and correction removes its evidence',async()=>{
+ const client=setup(),a=client(),r=client()
+ await a('create',{},201)
+ await r('join',{invite:(await a('invite',{rev:1,role:'Accounts'})).invite})
+ const id='103'
+ assert.equal((await a()).insights.exceptions[0].id,id)
+ await a('submit',{rev:3,id})
+ const approved=await r('approve',{id,rev:4})
+ assert.deepEqual(approved.insights.evidence[0].examples,[{name:'Half of disputed quantity',value:144000}])
+ const result=await a('correct',{rev:5,id,value:15,note:'Recheck'})
+ assert.equal(result.insights.evidence[0].count,0)
+ assert.equal(result.insights.evidence[0].examples.length,4)
+})
