@@ -32,3 +32,11 @@ Migration stages a flat CSV via a fixed header dictionary. A missing or ambiguou
 Team grants apply to dispatch and receipt only. A simulated coordinator needs an account, induction, equipment and approval. Departure revokes access immediately. Device custody remains open until equipment is returned. The handover and order exports are separate.
 
 Run the deterministic benchmark with node -e "console.log(require('./dist/benchmark').run())" or open #benchmark. Its answer key is coded independently. The 20 agreements represent five templates repeated four times. Historical drafts are deliberately ambiguous. Held-out predictions vary rate and weight. This tests a closed set of hypotheses, without measuring generalisation to unknown contracts, live customer data or staff time.
+
+## Guided delivery | V19–23
+
+The homepage and hash routes are rendered by home.js. The walkthrough in journey.js owns a separate fictional Company record. The original signed docket remains fixed throughout the first four scenes. The final review allows corrections without altering lab experiments.
+
+Contract selection uses the customer ID and a half-open date interval. Exactly one agreement must match. A restricted set of normalised clauses maps to pure billing calculations. An unsupported clause stops approval. Each supported agreement is checked against independent examples before approval. Review rechecks evidence, revision and pending status. An evidence change or quantity edit clears approval. The downloadable JSON includes the scenario, agreement, checks and activity. Browser state provides an illustrative record only.
+
+The tests cover dates at both boundaries, contradictory clauses, missing evidence, unsupported language, duplicate dockets, invoice discrepancies, stale decisions and 465 combinations of rates and quantities. See contract.test.cjs. The separate lab benchmark measures CSV migration and interview outcomes, not language understanding.

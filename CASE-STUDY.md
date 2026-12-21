@@ -2,13 +2,15 @@
 
 An implementation engineer is moving a fictional supplier from spreadsheets into an operational system. Historical invoices tell her what accounts did. Can she use them to configure what accounts should do next?
 
-## One minute with an agreement owner
+## Order 103 | A decision with evidence
 
-[Start the guided exercise](https://thread-operations.graciouscardinal64.chatgpt.site/). Four orders match signed weight, accepted weight and a hold on disputed deliveries equally well. A conventional replay gives all three policies 4/4.
+[Follow the delivery](https://thread-operations.graciouscardinal64.chatgpt.site/#demo). Three earlier deliveries were accepted in full. Three candidate policies reproduce all three invoices. Now Canal Civil accepts 16 out of 20 tonnes at €80 each. Billing the full load gives €1,600. Billing only accepted weight gives €1,280. Holding the invoice gives zero.
 
-Thread searches variations in accepted weight to separate those explanations. On order 103 it keeps the signed 20 tonnes and €80 rate, then supposes four tonnes are disputed. Signed weight yields €1,600. Billing accepted weight yields €1,280. Holding the invoice yields zero. All three are plausible until the operator supplies the missing term.
+Agreement CC-04 says to include half the disputed quantity. The four disputed tonnes contribute two billable tonnes. That produces an €1,440 draft, €160 below the full-load price. This is a difference between two synthetic drafts. No customer savings are claimed.
 
-Choose €1,280 in the tour. Verification now runs five checks. Switch to signed weight. All four historical examples still pass, yet the owner example fails by €320. The workspace closes. Reinstating the accepted rule restores eligibility and keeps four tonnes visible as disputed. The €320 is a synthetic difference between drafts. No money was recovered.
+Approve the draft, then set the accepted quantity to 17. The billable weight becomes 18.5 tonnes and the draft changes to €1,480. Its previous approval no longer applies. Try an earlier date to see the old terms, or add conflicting evidence to stop approval altogether.
+
+The original three-rule exercise is available separately in the [Engineering Lab](https://thread-operations.graciouscardinal64.chatgpt.site/#classic).
 
 ## The same problem after onboarding
 

@@ -9,7 +9,7 @@ function classic(step=0){
  main.innerHTML=`<section class="intro">
  <div><div class="eyebrow">THREAD &nbsp; / &nbsp; SYNTHETIC DEMO &nbsp; · &nbsp; 0${step+1} OF 03</div>
  <h1>${titles[step]}</h1><p>${notes[step]}</p><div class="introActions">${step===2?'':('<button id="advance">'+(step?'Make the decision →':'Change the delivery →')+'</button>')}
- <button class="ghost" id="reel">▷ &nbsp; Film · 60s</button>${step?'<button class="ghost" id="previous">Back</button>':''}</div></div>
+ <button class="ghost" id="reel">▷ &nbsp; Film · 28s</button>${step?'<button class="ghost" id="previous">Back</button>':''}</div></div>
  <div class="paths"><div class="ticket"><small>ORDER ${load.id}</small><strong>${load.a} t</strong>accepted</div>
  <svg viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">${[50,150,250].map(y=>'<path d="M0 150 C50 150 50 '+y+' 100 '+y+'"/>').join('')}</svg>
  <div class="heroChoices">${figures.map((f,i)=>`<button data-choice="${i}" ${step===2?'':'disabled'}>${rules[i].name}<strong>${euro(f.amount)}${step===2?' ↗':''}</strong></button>`).join('')}</div></div></section>
@@ -44,7 +44,7 @@ function classic(step=0){
 }
 
 function watchFilm(){
-  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, one minute synthetic walkthrough" src="thread.mp4"></video>')
+  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, 28-second narrated walkthrough" src="thread.mp4"></video><details class="transcript"><summary>English transcript</summary><p>A supplier delivers 20 tonnes. The customer disputes four. What should accounts bill? At €80 a tonne, the full load costs €1,600. Thread puts the choice in front of accounts. The customer pays for half the disputed amount. That makes 18 billable tonnes. The draft is €1,440. That’s €160 less. Try Thread. Change the delivery yourself.</p></details>')
   dialog.classList.add('cinema')
   dialog.addEventListener('close',()=>{dialog.classList.remove('cinema');$('#modal').replaceChildren()},{once:true})
  }
@@ -55,7 +55,7 @@ function landing(){
  main.innerHTML=`<section class="landing"><div><div class="overline">Interactive case study</div>
  <h1>One delivery.<br><em>What should<br>we bill?</em></h1>
  <p>A customer disputes four tonnes of a delivery. Thread helps you find the missing billing rule and check the invoice before approval.</p>
- <div class="buttons"><button class="primary" id="startDemo">Try the demo →</button><button id="reel">▷ &nbsp; Watch 60s</button></div></div>
+ <div class="buttons"><button class="primary" id="startDemo">Try the demo →</button><button id="reel">▷ &nbsp; Watch 28s</button></div></div>
  <div class="delivery"><div class="slip"><b>Ferrybank Aggregates</b><span>Order 103</span></div>
  <img src="yard.svg" alt="A loaded tipper truck on the way to Canal Civil" width="640" height="410">
  <div class="stats"><div>Delivered<b>20 t</b></div><div>Disputed<b>4 t</b></div><div>Per tonne<b>€80</b></div></div></section>`
