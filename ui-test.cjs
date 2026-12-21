@@ -6,7 +6,7 @@ let error
 w.addEventListener('error',e=>error=e.message)
 get('dialog').showModal=function(){this.open=true};get('dialog').close=function(){this.open=false}
 w.HTMLElement.prototype.scrollIntoView=()=>{}
-w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('map.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('interview.js')+'\n'+read('conversation.js')+'\n'+read('builder.js')+'\n'+read('documents.js')+'\n'+read('inbox.js')+'\n'+read('vault.js')+'\n'+read('scenario.js')+'\n'+read('lab.js')+'\n'+read('ask.js')+'\n'+read('home.js')+'\n'+read('studio.js'))
+w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('map.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('interview.js')+'\n'+read('conversation.js')+'\n'+read('builder.js')+'\n'+read('documents.js')+'\n'+read('inbox.js')+'\n'+read('vault.js')+'\n'+read('scenario.js')+'\n'+read('lab.js')+'\n'+read('ask.js')+'\n'+read('home.js')+'\n'+read('company.js')+'\n'+read('desk.js')+'\n'+read('studio.js'))
 click('[data-page="0"]');assert.equal(get('.sum').textContent,'€1,280')
 input('#quantity',9);assert.equal(get('.sum').textContent,'€720')
 click('#find');click('.close');click('#decide');input('#answer','1280');click('form button')
@@ -142,3 +142,8 @@ ask('What if L102 runs late by two hours?',/2h delay/)
 ask('What if L104 wind goes to 30?',/single job/)
 ask('Delay L101 by 1.5 hours',/whole hours/)
 console.log('Ambiguous query checks passed')
+click('.brand');click('#company');click('[data-policy="1"]');click('[data-act="approve"]')
+assert.match(get('.ribbon').textContent,/1,280/)
+input('#tonnes','17');click('[data-act="correct"]');assert.doesNotMatch(get('.ribbon').textContent,/1,280/)
+click('[data-order="104"]');click('[data-act="dispatch"]');click('[data-act="receive"]')
+assert(get('#tonnes'));console.log('Connected company controls passed')

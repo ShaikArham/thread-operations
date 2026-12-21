@@ -1,0 +1,17 @@
+const test=require('node:test'),a=require('node:assert/strict'),C=require('./dist/company')
+test('one docket affects draft, finance, correction and replay',()=>{
+ const c=C.create(),run=(k,v)=>C.change(c,'103',k,v)
+ run('policy',1);run('approve');a.equal(C.totals(c).ready,128000)
+ run('correct',17);a.equal(C.totals(c).ready,0)
+ a.equal(c.events[1].after.a,16)
+ a.throws(()=>C.change(c,'103','approve',null,2),/Stale/)
+ run('approve');a.equal(C.totals(c).ready,136000)
+ run('policy',3);a.equal(C.totals(c).ready,0)
+})
+test('booking and delivery gates prevent duplicate dispatch or billing early',()=>{
+ const c=C.create(),run=(k,v)=>C.change(c,'104',k,v)
+ a.throws(()=>run('schedule',9));run('schedule',14)
+ a.throws(()=>run('policy',1));run('dispatch');a.throws(()=>run('dispatch'))
+ run('receive');run('policy',0);run('approve');a.throws(()=>run('approve'))
+ a.equal(c.events.length,5)
+})

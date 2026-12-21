@@ -31,7 +31,7 @@ function modal(content){
 $('.close').onclick=()=>dialog.close()
 $('#reset').onclick=()=>{
  modal('<h2>Reset this session?</h2><p>Clear the document inbox, all generated and example workspaces, imports, decisions and test results, then restore the synthetic example. Saved versions stay on this device.</p><button class="primary" id="confirm">Reset demo</button>')
- $('#confirm').onclick=()=>{dialog.close();resetWorkspaces();resetBuilder();Inbox.clear();start(sample,page===4?4:0)}
+ $('#confirm').onclick=()=>{dialog.close();resetFirm();resetWorkspaces();resetBuilder();Inbox.clear();start(sample,page===4?4:0)}
 }
 $('#guide').onclick=()=>page===4?workspaceGuide():modal(`<div class="label">FIELD GUIDE &nbsp; / &nbsp; 01–03</div><h2>How Thread works</h2>
 <p>When a supplier signs for a delivery, the customer may dispute part of it. Which quantity should accounts bill? Past invoices alone can leave several answers open.</p>
@@ -268,3 +268,4 @@ if(location.hash==='#simulate')lab()
 if(location.hash==='#ask')askView()
 $('.brand').onclick=()=>home()
 if(!location.hash||location.hash==='#tour')home()
+if(location.hash==='#company')firmView()

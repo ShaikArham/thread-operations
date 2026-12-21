@@ -14,6 +14,7 @@ function home(step=0){
  <svg viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">${[50,150,250].map(y=>'<path d="M0 150 C50 150 50 '+y+' 100 '+y+'"/>').join('')}</svg>
  <div class="heroChoices">${figures.map((f,i)=>`<button data-choice="${i}" ${step===2?'':'disabled'}>${rules[i].name}<strong>${euro(f.amount)}${step===2?' ↗':''}</strong></button>`).join('')}</div></div></section>
  <div class="explore">${[['01','Check the evidence','Reconcile an invoice pack'],['02','Model a business','Interview a print operator'],['03','Test a delay','Follow the cost across jobs'],['04','Ask Thread','Query the active workspace']].map(([n,t,u],i)=>`<button data-explore="${i}"><small>${n} &nbsp; ↗</small><strong>${t}</strong>${u}</button>`).join('')}</div>`
+ $(".introActions").insertAdjacentHTML("beforeend",'<button class="ghost" id="company">Ferrybank →</button>');$("#company").onclick=()=>firmView()
  if(step<2)$('#advance').onclick=()=>home(step+1)
  if(step)$('#previous').onclick=()=>home(step-1)
  $('#reel').onclick=()=>{
