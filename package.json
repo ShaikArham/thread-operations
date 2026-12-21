@@ -1,7 +1,7 @@
 {
   "name": "thread-operations",
   "private": true,
-  "version": "31.0.1",
+  "version": "32.0.0",
   "engines": {
     "node": ">=24"
   },

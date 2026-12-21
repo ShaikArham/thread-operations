@@ -205,46 +205,60 @@ function navigate(route,write=true){
 }
 function overview(){
  page=-1
- $('#source').textContent='Synthetic data · Session only'
- const orders=firm.orders,t=Company.totals(firm)
- const groups=[
- ['Scheduled','#a1b8c2',o=>o.stage==='Scheduled'],
- ['On the road','#d78732',o=>o.stage==='Dispatched'],
- ['To review','#3e9b86',o=>o.stage==='Delivered'&&!o.approved&&o.actual==null],
- ['Approved','#104a47',o=>o.approved||o.actual!=null]]
- const records=reviewOrders(firm),flags=records.filter(x=>x.flag)
- const gap=flags.reduce((n,x)=>n+(x.amount==null?0:x.o.s*x.o.rate-x.amount),0)
- const steps=[['company','Dispatch','Schedule a truck and confirm what arrived.'],['orders','Order review','Compare the signed weight, accepted weight and dated agreement. Leave a handover for the next team.'],['documents','Documents','Compare sample invoices with dockets. These sample files are separate from the dispatch ledger.'],['deliveries','Deliveries','Check the agreement and approve the billable weight.'],['activity','Activity','Filter corrections and approvals by order, or export the session ledger.']]
- main.innerHTML=`<div class="hub overview">
- <div class="overviewTop"><h1>Overview</h1><span>Ferrybank Aggregates &nbsp; / &nbsp; Synthetic data</span></div>
- <section class="summaryBand"><div><div class="overline">Walkthrough · Order 103</div><h2>From dispatch<br>to invoice</h2><p>20 tonnes delivered. 16 accepted.<br>How much should accounts bill?</p>
- <div class="quick"><button id="reel">Play film</button><button id="startDemo">Order walkthrough</button></div></div><img src="yard.svg" alt="Ferrybank tipper truck"></section>
- <div class="priority"><div><small>Exceptions</small><strong>${flags.length} to investigate</strong></div><div><small>Difference from signed value</small><strong>${euro(gap)}</strong></div><div><small>Outstanding drafts</small><strong>${t.held}</strong></div><button id="openReview">Review orders →</button></div>
- <div class="overviewGrid"><section class="ovPanel"><div class="overviewTop"><h3>Order status</h3><span>${orders.length} total</span></div>
- <div class="breakdown">${groups.map(([label,color,filter],j)=>`<button data-group="${j}" style="--key:${color}" aria-pressed="${j===2}"><span>${label}</span><b>${orders.filter(filter).length}</b><i><em style="width:${100*orders.filter(filter).length/orders.length}%"></em></i></button>`).join('')}</div>
- <div id="byStatus" aria-live="polite"></div></section>
- <section class="ovPanel"><h3>Billing summary</h3><div class="metrics"><span>Order value<b>${euro(t.exposure)}</b></span><span>Approved drafts<b>${euro(t.ready)}</b></span></div><p>${t.held} awaiting approval · Excludes VAT</p><button class="reportLink" data-to="activity">Decision history →</button></section></div>
- <section class="ovPanel workflow"><h3>Order workflow</h3><div class="pathway">${steps.map(([path,label],j)=>`<button aria-pressed="${j===0}" data-step="${j}"><small>0${j+1}</small>${label}</button>`).join('')}</div><div id="stepInfo" aria-live="polite"></div></section></div>`
- function selectStatus(i){
-  all('[data-group]').forEach((el,j)=>el.setAttribute('aria-pressed',j===i))
-  const list=orders.filter(groups[i][2])
-  $('#byStatus').innerHTML=list.map(o=>`<button data-pick="${safe(o.id)}">#${safe(o.id)} · ${o.s} t</button>`).join('')||'No orders in this stage.'
-  all('[data-pick]').forEach(b=>b.onclick=()=>{focusOrder=b.dataset.pick;navigate(firm.mapping?'company':'deliveries')})
+ $('#source').textContent='Fictional records · This session only'
+ const records=reviewOrders(firm)
+ const base=records.find(x=>x.o.id===focusOrder)||records.find(x=>x.flag)||records[0]
+ const {o,customer,proof,status}=base
+ const delivered=o.stage==='Delivered',disputed=delivered&&o.s>o.a
+ const held=status==='On hold'||status==='Check terms'
+ const imported=!!firm.mapping
+ const outcome=o.actual!=null?'Historical invoice':!delivered?'Awaiting delivery':held?'Review required':o.approved?'Approved draft':'Invoice draft'
+ const title=imported?'How does this order reach billing?':!delivered?'What happens after dispatch?':o.approved?'What did accounts approve?':disputed?'What should we bill?':'How does a delivery become a draft?'
+ const intro=imported?'Follow the imported order through its recorded quantities and the terms reviewed by accounts.':!delivered?'The load is still open. Billing waits for a confirmed delivery and the customer’s terms.':disputed?'The customer accepted only part of the load. Thread checks the delivery docket against the agreement before accounts signs off.':'Thread connects the signed docket, the customer’s acceptance and the billing agreement in a draft for accounts.'
+ const rule=imported?'Review the imported terms and original record in Dispatch.':!proof?.ok?'The agreement needs review.':proof.policy===3?'The agreement bills all accepted material and half of any disputed weight.':proof.policy===2?'The agreement holds the entire invoice if any material is disputed.':proof.evidence[0].text
+ const desk=imported?'company':'deliveries'
+ const branches=[
+ ['truck','Dispatch',delivered?'Delivered':o.stage,'The load leaves the yard',delivered?'The driver’s docket records the signed weight. It tells accounts what arrived, but the customer may accept less.':'Dispatch records the customer, load and truck. A delivery confirmation is still required.','Open dispatch','company'],
+ ['check','Accepted',!delivered?'Pending':!o.a?'None accepted':disputed?'Part of the load':'Full load','What the customer accepted',!delivered?'Once delivery is confirmed, the team can record how much the customer accepted.':'The accepted weight is recorded separately from the signed weight. Correcting it clears any previous approval.','Review delivery',desk],
+ ['doc',disputed?'Disputed':'Agreement',disputed?'Check terms':'Customer terms',disputed?'Who pays for the difference?':'Which terms apply?',rule,'Inspect evidence','orders'],
+ ['invoice',outcome,!delivered?'Pending':held?'Paused':o.approved?'Recorded':o.actual!=null?'Recorded':'For accounts',o.approved?'Approval recorded':'A person makes the decision',!delivered?'A draft can only be reviewed once the load arrives.':held?'Resolve the discrepancy against the agreement before approval.':o.approved?'The decision is recorded in Activity. A correction reopens the order for review.':o.actual!=null?'The original invoice remains part of the historical ledger.':'Accounts checks the calculated draft against the agreement. Approval records a decision in this session. No invoice is sent.',o.approved?'View activity':'Open order',o.approved?'activity':desk]]
+ const line=(d,kind)=>`<path class="road ${kind}" d="${d}"/><path class="trace ${kind}" d="${d}"/>`
+ const paths=(mobile=false)=>mobile?line('M160 65 C160 156 81 110 81 210','cool')+line('M160 65 C160 156 239 110 239 210','warm')+line('M81 210 C81 310 160 261 160 355','cool')+line('M239 210 C239 310 160 261 160 355','warm'):
+ line('M150 177 C320 177 292 83 495 83','cool')+line('M150 177 C320 177 292 271 495 271','warm')+line('M495 83 C692 83 680 177 850 177','cool')+line('M495 271 C692 271 680 177 850 177','warm')
+ main.innerHTML=`<div class="atlas">
+ <div class="atlasBar"><div>Overview <span>/</span> Ferrybank Aggregates</div><button id="reel"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"><circle cx="10" cy="10" r="9"/><path fill="currentColor" d="M8 6.5 13 10 8 13.5Z"/></svg> Film</button></div>
+ <div class="atlasIntro"><div><h1>${title}</h1><p>${intro}</p></div><button id="startDemo">Order walkthrough <span>↗</span></button></div>
+ <section class="canvasBox" aria-label="Interactive order flow">
+ <div class="mapHead"><div><i></i>${safe(customer)}</div><span>Sample workspace</span></div>
+ <div class="flowArt">
+ <svg class="wideMap" viewBox="0 0 1000 354" preserveAspectRatio="none" aria-hidden="true">${paths()}</svg>
+ <svg class="tallMap" viewBox="0 0 320 420" preserveAspectRatio="none" aria-hidden="true">${paths(true)}</svg>
+ ${branches.map(([icon,name,sub],i)=>`<button data-node="${i}" aria-pressed="false" aria-controls="explain"><img src="art-${icon}.svg" alt=""><b>${name}</b><small>${safe(sub)}</small></button>`).join('')}
+ </div>
+ <div class="mapKey"><span>Delivery record</span><span>Customer terms</span></div>
+ <div id="explain" aria-live="polite"></div></section>
+ <div class="atlasLinks"><button id="openReview"><b>Order review <span>↗</span></b>Compare the docket and the agreement</button><button id="openReplay"><b>Rule replay <span>↗</span></b>Test a different billing policy</button><button id="openLog"><b>Activity <span>↗</span></b>Follow decisions and handovers</button></div>
+ </div>`
+ function select(i){
+  all('[data-node]').forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
+  $('.flowArt').dataset.active=i
+  const [,,,heading,copy,action,route]=branches[i]
+  $('#explain').innerHTML=`<div><h2>${safe(heading)}</h2><p>${safe(copy)}</p></div><button id="inspectNode">${action} →</button>`
+  $('#inspectNode').onclick=()=>open(route)
  }
- function choose(i){
-  all('[data-step]').forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
-  const [route,label,desc]=steps[i]
-  $('#stepInfo').innerHTML=`<p>${desc}</p><button class="reportLink">Open ${label} →</button>`
-  $('#stepInfo button').onclick=()=>navigate(route)
+ function open(route){
+  focusOrder=o.id;navigate(route)
+  if(route==='activity'&&$('#filterOrder')){$('#filterOrder').value=o.id;$('#filterOrder').onchange()}
  }
- $('#openReview').onclick=()=>{if(flags.length)focusOrder=flags[0].o.id;navigate('orders')}
- selectStatus(2);choose(0)
- all('[data-group]').forEach((b,i)=>b.onclick=()=>selectStatus(i))
- all('[data-step]').forEach((b,i)=>b.onclick=()=>choose(i))
- $('[data-to]').onclick=()=>navigate('activity')
+ all('[data-node]').forEach((b,i)=>b.onclick=()=>select(i))
+ select(!delivered?0:o.approved?3:2)
+ $('#openReview').onclick=()=>open('orders')
+ $('#openReplay').onclick=()=>open('rules')
+ $('#openLog').onclick=()=>open('activity')
  $('#startDemo').onclick=()=>{trial=newTrial();navigate('demo')}
  $('#reel').onclick=watchFilm
 }
+
 function toggleRail(open){
  $('#sideMenu').setAttribute('aria-expanded',open)
  document.body.classList.toggle('railOpen',open)
