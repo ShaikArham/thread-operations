@@ -77,14 +77,14 @@ const Operations=(()=>{
   const removed=s.approved.filter(key=>key===id||states.find(x=>x.id===key).issues.length)
   s.approved=s.approved.filter(key=>!removed.includes(key))
   s.rows=rows
-  s.history.push({event:id?'edited':'created',record,removed,version:s.version})
+  s.history.push({at:new Date().toISOString(),event:id?'edited':'created',record,removed,version:s.version})
   return record.id
  }
  function approve(s,id){
   const result=evaluate(s).find(x=>x.id===id)
   if(result?.status!=='Ready')throw Error('Only ready records can be approved.')
   s.approved.push(id)
-  s.history.push({event:s.model.done,id,version:s.version})
+  s.history.push({at:new Date().toISOString(),event:s.model.done,id,version:s.version})
  }
  function conflicts(s,limit){
   return (s.model.interview?.tests||[]).filter(t=>{
@@ -98,7 +98,7 @@ const Operations=(()=>{
   if(limit===s.limit)return
   const removed=s.approved.filter(id=>changes.some(x=>x.id===id))
   s.approved=s.approved.filter(id=>!removed.includes(id))
-  s.history.push({event:'limit changed',from:s.limit,to:limit,changes,removed,version:++s.version})
+  s.history.push({at:new Date().toISOString(),event:'limit changed',from:s.limit,to:limit,changes,removed,version:++s.version})
   s.limit=limit
  }
  return {models,create,evaluate,impact,save,approve,revise,conflicts}

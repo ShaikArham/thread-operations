@@ -13,7 +13,7 @@ function workspaceGuide(){
  <p>Follow a line from a resource to a job and its status. Select any node to focus its connections. Drag the policy slider to preview changes. Apply change updates only this simulation. Choose Day plan for exact booking times.</p><p>Generate workspace opens a local English parser and review form. Use invented details. The five example jobs test the configured limits. No real operational data is required.</p><p>Select a business to generate its schedule, editor, checks and approval action from a definition. All records and limits are fictional. Nothing controls real equipment or dispatches.</p>
  <h3>Try a policy change</h3><p>In Construction, open Wind limit. Lower the example limit to 30 km/h. The preview identifies L104. Apply it, then inspect the blocked lift. Prior approvals that no longer pass are withdrawn.</p>
  <h3>Check another business</h3><p>In Logistics, inspect R103 and compare its pallets with the vehicle capacity. In Manufacturing, inspect B103 and compare planned units with the output available in its time slot.</p>
- <p>Changes remain in this tab until reset or refresh. Export a snapshot for a copy. Rule studio, Records, Verification and Discovery are a separate billing experiment.</p>`)
+ <p>Use Saved versions to keep a local snapshot across refreshes. Unsaved changes remain in this tab only. Export a snapshot for a copy. Rule studio, Records, Verification and Discovery are a separate billing experiment.</p>`)
 }
 function showWorkspaces(){
  const s=companies[sector],m=s.model,checks=ops.evaluate(s)
@@ -25,7 +25,7 @@ function showWorkspaces(){
  main.innerHTML=`
  <section class="ops">
 
- <div class="interview-entry"><span>New business? Start with a short description.</span><button class="link" id="tryInterview">Try guided onboarding →</button></div><div class="switchers">${companies.map(({model:t},i)=>`<button data-sector="${i}" aria-pressed="${sector===i}"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="${t.icon}"/></svg><span><b>${t.title}</b><small>${t.company}</small></span></button>`).join('')}<button id="buildNew"><span aria-hidden="true">＋</span> Generate workspace</button></div>
+ <div class="release-tools"><button id="versions">Saved versions</button><button class="link" id="tryInterview">Try guided onboarding →</button></div><div class="switchers">${companies.map(({model:t},i)=>`<button data-sector="${i}" aria-pressed="${sector===i}"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="${t.icon}"/></svg><span><b>${t.title}</b><small>${t.company}</small></span></button>`).join('')}<button id="buildNew"><span aria-hidden="true">＋</span> Generate workspace</button></div>
  <div class="heading"><div><div class="label"><i></i> ${m.company} &nbsp; / &nbsp; ${m.location} &nbsp; · &nbsp; Synthetic</div><h1>${m.board}</h1></div>
  <div class="op-actions"><button id="policy">${policy} · ${s.limit} ${unit} ↗</button><button class="primary" id="addRow">+ Add ${m.item.toLowerCase()}</button></div></div>
  <div class="grid">
@@ -39,6 +39,7 @@ function showWorkspaces(){
  </section>
  <section class="panel details"></section>
  </div><p class="opsNote">Simulation only · One day, local time · Policy v${s.version} · <button class="link" id="helpOps">How it works ↗</button></p></section>`
+ $('#versions').onclick=versionLibrary
  $('#tryInterview').onclick=()=>launchInterview(Interview.demo)
  $('#buildNew').onclick=()=>builderView()
  all('[data-sector]').forEach((b,i)=>b.onclick=()=>{sector=i;showWorkspaces()})
@@ -66,7 +67,7 @@ function showWorkspaces(){
  $('#addRow').onclick=()=>editJob(s)
  $('#policy').onclick=()=>editPolicy(s)
  $('#blueprint').onclick=()=>modal(`<div class="label">WORKSPACE DEFINITION</div><h2>${m.company}</h2><p>The renderer reads these fields, resources and checks to generate the schedule and form. Every definition also checks for overlapping bookings on the same resource.</p><pre>${safe(JSON.stringify({...m,seed:undefined,currentLimit:s.limit},null,2))}</pre>`)
- $('#activity').onclick=()=>modal(`<div class="label">SESSION ACTIVITY</div><h2>${m.company}</h2>${s.history.length?s.history.slice().reverse().map(x=>`<p><b>v${x.version} · ${x.id||x.record?.id||policy}</b> · ${x.event} ${x.changes?'from '+x.from+' to '+x.to+' '+unit:''}${x.removed?.length?'<br>Approval withdrawn · '+x.removed.join(', '):''}</p>`).join(''):'<p>No changes yet. Edit a record or change the policy to begin.</p>'}`)
+ $('#activity').onclick=()=>modal(`<div class="label">SESSION ACTIVITY</div><h2>${m.company}</h2>${s.history.length?s.history.slice().reverse().map(x=>`<p><b>v${safe(x.version)} · ${safe(x.id||x.record?.id||policy)}</b> · ${safe(x.event)} ${x.changes?safe('from '+x.from+' to '+x.to+' '+unit):''}${x.removed?.length?'<br>Approval withdrawn · '+safe(x.removed.join(', ')):''}${x.at?'<br>'+safe(x.at):''}</p>`).join(''):'<p>No changes yet. Edit a record or change the policy to begin.</p>'}`)
  $('#snapshot').onclick=()=>download('thread-'+m.key+'.json',{simulation:true,workspace:s,checks})
 }
 function editPolicy(s){

@@ -1,0 +1,22 @@
+const test=require('node:test'),assert=require('node:assert/strict')
+const O=require('./dist/operations'),V=require('./dist/vault'),C=require('./dist/compiler')
+const {IDBFactory}=require('fake-indexeddb')
+test('saved snapshots survive reconnect and rollback preserves prior state without approval',async()=>{
+ const factory=new IDBFactory(),db=V.connect(factory),s=O.create(O.models[0])
+ O.approve(s,'L104')
+ await db.save(s,'Initial')
+ O.revise(s,30)
+ const [entry]=await V.connect(factory).list()
+ const restored=await db.rollback(entry,s)
+ assert.equal(restored.limit,35);assert.deepEqual(restored.approved,[])
+ const list=await db.list()
+ assert.equal(list.length,3);assert.equal(list[1].state.limit,30)
+ await db.remove(entry.id);assert.equal((await db.list()).length,2)
+})
+test('restored custom definition omits uploaded source documents',()=>{
+ const m=C.compile(C.extract(C.examples[0][1]).values)
+ m.documents=[{text:'PRIVATE'}]
+ const v=V.snapshot(O.create(m),'test')
+ assert(!JSON.stringify(v).includes('PRIVATE'))
+ assert.equal(V.restore({...v,id:1}).model.company,m.company)
+})

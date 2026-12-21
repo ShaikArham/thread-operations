@@ -14,13 +14,13 @@ function start(texts,target=0,provenance=[]){
  exampleType=[sample,Discovery.fixture(),Discovery.fixture(true)].findIndex(f=>f.every((v,i)=>texts[i]===v))
  rows=next;files=texts;d=inputOf(find(rows));test=null;active=null;version=0;log=[]
  const scores=fits(rows);rule=scores[1]===rows.length?1:scores.indexOf(Math.max(...scores))
- $('#source').textContent=(exampleType>=0?'Synthetic data':'Local import')+'  ·  Session only  ·  No live writes'
+ $('#source').textContent=(exampleType>=0?'Synthetic data':'Local import')+'  ·  Local only  ·  No live writes'
  if(target===3&&exampleType>=1)d={...inputOf(rows[0]),a:rows[0].s-2}
  go(target)
 }
 function go(i){
  page=i;all('nav button').forEach((b,j)=>b.setAttribute('aria-current',i===Number(b.dataset.page)?'page':'false'))
- $('#source').textContent=i===5?'Local document review · Session only':(i===4||exampleType>=0?'Synthetic data':'Local import')+'  ·  Session only  ·  No live writes'
+ $('#source').textContent=i===5?'Local document review · Session only':(i===4||exampleType>=0?'Synthetic data':'Local import')+'  ·  Local only  ·  No live writes'
  ;[studio,historyView,verification,discoveryView,showWorkspaces,Inbox.render][page]()
 }
 all('nav button').forEach((b,i)=>b.onclick=()=>go(Number(b.dataset.page)))
@@ -30,7 +30,7 @@ function modal(content){
 }
 $('.close').onclick=()=>dialog.close()
 $('#reset').onclick=()=>{
- modal('<h2>Reset this session?</h2><p>Clear the document inbox, all generated and example workspaces, imports, decisions and test results, then restore the synthetic example.</p><button class="primary" id="confirm">Reset demo</button>')
+ modal('<h2>Reset this session?</h2><p>Clear the document inbox, all generated and example workspaces, imports, decisions and test results, then restore the synthetic example. Saved versions stay on this device.</p><button class="primary" id="confirm">Reset demo</button>')
  $('#confirm').onclick=()=>{dialog.close();resetWorkspaces();resetBuilder();Inbox.clear();start(sample,page===4?4:0)}
 }
 $('#guide').onclick=()=>page===4?workspaceGuide():modal(`<div class="label">FIELD GUIDE &nbsp; / &nbsp; 01–03</div><h2>How Thread works</h2>

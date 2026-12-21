@@ -1,0 +1,7 @@
+.release-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.release-tools button{padding:10px 15px}
+.release-tools .link{margin-left:auto}
+.version{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+.version p{margin:4px 0 8px}
+#libraryStatus{color:var(--blue);font-size:14px;margin:12px 0}
+#saveVersion input,.fieldbox{width:100%;border:1px solid #b5c8c0;background:white;min-width:0;border-radius:9px;padding:12px;margin:5px 0}
