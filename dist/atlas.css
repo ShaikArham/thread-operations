@@ -23,8 +23,8 @@ header .sections a:before{display:block;width:18px;height:18px;background:curren
 .flowArt path{fill:none;stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke:var(--stroke)}
 .cool{--stroke:#138572}.warm{--stroke:#d57332}
 .road{opacity:.3;stroke-width:8px!important}
-.trace{stroke-dasharray:10 16;animation:travel 3s linear infinite}
-@keyframes travel{to{stroke-dashoffset:-104}}
+.trace{stroke-dasharray:10 16;animation:orderTravel 3s linear infinite}
+@keyframes orderTravel{to{stroke-dashoffset:-104}}
 .flowArt[data-active="1"] .warm,.flowArt[data-active="2"] .cool{opacity:.16}
 .flowArt button{display:grid;place-items:center;gap:3px;position:absolute;transform:translate(-50%,-50%);border-radius:23px;border:1px solid #ffffffef;background:linear-gradient(150deg,#fffffffe,#f9fcfafc);box-shadow:0 14px 26px #173a3010,0 4px 5px #173a3008;min-width:clamp(158px,14vw,194px);padding:8px 14px 15px;transition:box-shadow .3s,background .3s,border-color .3s}
 .flowArt [data-node="0"]{left:15%;top:50%}
@@ -82,3 +82,8 @@ header .sections a:before{display:block;width:18px;height:18px;background:curren
 .sections a[data-route="lab"]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202l10%206-10%206-10-6zM2%2012l10%206%2010-6M2%2016l10%206%2010-6%22/%3E%3C/svg%3E")}
 .sections a[data-route="about"]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M22%2012a10%2010%200%201%201-20%200%2010%2010%200%201%201%2020%200M12%2011v6M12%207v.5%22/%3E%3C/svg%3E")}
 .sections a[data-route="data"]{--glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%203v15m-4-4%204%204%204-4M18%2021V6m-4%204%204-4%204%204%22/%3E%3C/svg%3E")}
+.flowArt button:active:enabled{transform:translate(-50%,-50%)}
+.flowArt button:active img{transform:scale(.94)}
+.atlasLinks span,.atlasIntro button span{font-family:Arial,sans-serif}
+.flowArt svg{pointer-events:none}
+@media(max-width:620px){.flowArt[data-active="2"] .cool,.flowArt[data-active="1"] .warm{opacity:.42}}

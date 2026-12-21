@@ -227,7 +227,7 @@ function overview(){
  line('M150 177 C320 177 292 83 495 83','cool')+line('M150 177 C320 177 292 271 495 271','warm')+line('M495 83 C692 83 680 177 850 177','cool')+line('M495 271 C692 271 680 177 850 177','warm')
  main.innerHTML=`<div class="atlas">
  <div class="atlasBar"><div>Overview <span>/</span> Ferrybank Aggregates</div><button id="reel"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"><circle cx="10" cy="10" r="9"/><path fill="currentColor" d="M8 6.5 13 10 8 13.5Z"/></svg> Film</button></div>
- <div class="atlasIntro"><div><h1>${title}</h1><p>${intro}</p></div><button id="startDemo">Order walkthrough <span>↗</span></button></div>
+ <div class="atlasIntro"><div><h1>${title}</h1><p>${intro}</p></div><button id="startDemo">Order walkthrough <span>→</span></button></div>
  <section class="canvasBox" aria-label="Interactive order flow">
  <div class="mapHead"><div><i></i>${safe(customer)}</div><span>Sample workspace</span></div>
  <div class="flowArt">
@@ -237,7 +237,7 @@ function overview(){
  </div>
  <div class="mapKey"><span>Delivery record</span><span>Customer terms</span></div>
  <div id="explain" aria-live="polite"></div></section>
- <div class="atlasLinks"><button id="openReview"><b>Order review <span>↗</span></b>Compare the docket and the agreement</button><button id="openReplay"><b>Rule replay <span>↗</span></b>Test a different billing policy</button><button id="openLog"><b>Activity <span>↗</span></b>Follow decisions and handovers</button></div>
+ <div class="atlasLinks"><button id="openReview"><b>Order review <span>→</span></b>Compare the docket and the agreement</button><button id="openReplay"><b>Rule replay <span>→</span></b>Test a different billing policy</button><button id="openLog"><b>Activity <span>→</span></b>Follow decisions and handovers</button></div>
  </div>`
  function select(i){
   all('[data-node]').forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
