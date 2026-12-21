@@ -254,21 +254,10 @@ function discoveryView(){
   $('#tryRow').onclick=()=>{dialog.close();d=inputOf(r);discoveryView();$('#loadId').focus()}
  })
 }
-sector=Math.max(0,ops.models.findIndex(m=>location.hash==='#'+m.key))
-if(location.hash==='#discovery')start(Discovery.fixture(),3)
-else start(sample,location.hash==="#studio"?0:4)
-
-if(location.hash==='#generate')builderView()
-
-if(location.hash==='#interview')launchInterview(Interview.demo)
-
-if(location.hash==='#documents'){go(5);Inbox.loadExample()}
-
-if(location.hash==='#simulate')lab()
-if(location.hash==='#ask')askView()
-$('.brand').onclick=()=>home()
-if(!location.hash||location.hash==='#tour')home()
-if(location.hash==='#company')firmView()
-if(location.hash==='#team'){firmView();teamView()}
-if(location.hash==='#benchmark')benchView()
-if(location.hash==='#import')importView()
+sector=0
+start(location.hash==='#discovery'?Discovery.fixture():sample,0)
+$('.brand').onclick=home
+$('#labMenu').onclick=()=>navigate('lab')
+$('#how').onclick=()=>modal('<h2>How Thread works</h2><p>Follow order 103 from delivery to invoice. Compare what past invoices tell you with what the customer agreed. Test a change before approving a draft.</p><p>No invoice is sent. The engineering lab holds the other experiments.</p><button class="primary" id="howStart">Try the demo →</button>')||($('#howStart').onclick=()=>navigate('demo'))
+window.addEventListener('popstate',()=>navigate(location.hash.slice(1),false))
+navigate(location.hash.slice(1),false)

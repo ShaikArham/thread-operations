@@ -1,4 +1,4 @@
-function home(step=0){
+function classic(step=0){
  page=-1
  all('nav button').forEach(b=>b.setAttribute('aria-current','false'))
  $('#source').textContent='Synthetic records · Runs in your browser'
@@ -28,13 +28,9 @@ function home(step=0){
   $('.introActions').insertAdjacentHTML('beforeend','<button id="otherTerms">Different terms? Try €1,440 →</button>')
   $('#otherTerms').onclick=importView
  }
- if(step<2)$('#advance').onclick=()=>home(step+1)
- if(step)$('#previous').onclick=()=>home(step-1)
- $('#reel').onclick=()=>{
-  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, one minute synthetic walkthrough" src="thread.mp4"></video>')
-  dialog.classList.add('cinema')
-  dialog.addEventListener('close',()=>{dialog.classList.remove('cinema');$('#modal').replaceChildren()},{once:true})
- }
+ if(step<2)$('#advance').onclick=()=>classic(step+1)
+ if(step)$('#previous').onclick=()=>classic(step-1)
+ $('#reel').onclick=watchFilm
  all('[data-choice]').forEach((b,i)=>b.onclick=()=>{
   const apply=()=>{
    start(sample,0);rule=i;test={input:inputOf(probe),expected:figures[i].amount,version:++version}
@@ -45,4 +41,66 @@ function home(step=0){
    $('#continueTour').onclick=()=>{dialog.close();apply()}
   }else apply()
  })
+}
+
+function watchFilm(){
+  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, one minute synthetic walkthrough" src="thread.mp4"></video>')
+  dialog.classList.add('cinema')
+  dialog.addEventListener('close',()=>{dialog.classList.remove('cinema');$('#modal').replaceChildren()},{once:true})
+ }
+
+function landing(){
+ page=-1
+ $('#source').textContent='Fictional records · Runs in your browser'
+ main.innerHTML=`<section class="landing"><div><div class="overline">Interactive case study</div>
+ <h1>One delivery.<br><em>What should<br>we bill?</em></h1>
+ <p>A customer disputes four tonnes of a delivery. Thread helps you find the missing billing rule and check the invoice before approval.</p>
+ <div class="buttons"><button class="primary" id="startDemo">Try the demo →</button><button id="reel">▷ &nbsp; Watch 60s</button></div></div>
+ <div class="delivery"><div class="slip"><b>Ferrybank Aggregates</b><span>Order 103</span></div>
+ <img src="yard.svg" alt="A loaded tipper truck on the way to Canal Civil" width="640" height="410">
+ <div class="stats"><div>Delivered<b>20 t</b></div><div>Disputed<b>4 t</b></div><div>Per tonne<b>€80</b></div></div></section>`
+ $('#startDemo').onclick=()=>navigate('demo')
+ $('#reel').onclick=watchFilm
+}
+function gallery(){
+ page=-2
+ $('#source').textContent='Separate experiments · Synthetic data only'
+ const links=[
+ ['company','company','Run Ferrybank','Schedule, dispatch and approve deliveries'],
+ ['begin','import','Rehearse an import','Resolve a duplicate in a sample CSV'],
+ ['proof','benchmark','Run the benchmark','Test 2,000 orders with known answers'],
+ ['peopleDesk','team','Manage access','Prepare or offboard a dispatcher'],
+ ['exploreDocs','documents','Review documents','Trace invoices to dockets and PDFs'],
+ ['advanced','workspaces','Explore schedules','Inspect three industry workspaces'],
+ ['printDemo','interview','Interview an operator','Build a print shop workflow'],
+ ['lateDemo','simulate','Model a delay','Compare recovery and cash flow'],
+ ['askDemo','ask','Ask Thread','Query the selected workspace'],
+ ['classic','classic','Compare three rules','Explore the original guided example'],
+ ['editor','studio','Rule studio','Change a quantity and record a test'],
+ ['recordsLink','records','Records','Inspect the current invoice history'],
+ ['verifyLink','verification','Verification','Replay the last rule studio decision'],
+ ['discoverLink','discovery','Rule discovery','Explore conditional billing policies']]
+ main.innerHTML=`<section class="gallery"><div class="overline">Engineering lab</div><h1>Explore the experiments</h1>
+ <p>These tools are separate from the guided delivery. Use fictional records only.</p><div class="explore">${links.map(([id,path,title,sub],i)=>`<button id="${id}" data-link="${path}"><small>${String(i+1).padStart(2,'0')} ↗</small><strong>${title}</strong>${sub}</button>`).join('')}</div>
+ <div class="release-tools"><button id="resetLab">Reset session</button><button id="helpLab">Rule studio guide</button></div></section>`
+ all('[data-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.link))
+ $('#resetLab').onclick=()=>$('#reset').click()
+ $('#helpLab').onclick=()=>$('#guide').click()
+}
+function home(){navigate('')}
+function navigate(route,write=true){
+ if(dialog.open)dialog.close()
+ if(write&&location.hash.slice(1)!==route&&['http:','https:'].includes(location.protocol))history.pushState(null,'',route?'#'+route:location.pathname+location.search)
+ const sectorIndex=ops.models.findIndex(m=>route===m.key)
+ const pages=['studio','records','verification','discovery','workspaces','documents']
+ const n=pages.indexOf(route)
+ if(sectorIndex>=0){sector=sectorIndex;go(4)}
+ else if(n>=0){
+  go(n)
+  if(n===5&&!Inbox.hasFiles())Inbox.loadExample()
+ }else{
+  const views=new Map([['lab',gallery],['classic',classic],['demo',classic],['tour',classic],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
+  ;(views.get(route)||landing)()
+ }
+ if(['http:','https:'].includes(location.protocol)){window.scrollTo(0,0);if(!dialog.open)main.focus({preventScroll:true})}
 }

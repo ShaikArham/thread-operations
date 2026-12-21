@@ -133,5 +133,5 @@ const Inbox=(()=>{
   const conflicts=Compiler.extract(facts.map(x=>x.text).join('\n')).conflicts
   return batch.length+' files · '+invoices.length+' invoices · '+joined.rows.filter(x=>!x.errors.length).length+' clean matches. '+conflicts.length+' policy conflicts. '+conflicts.join(' ')
  }
- return {render,clear,loadExample,ingest,digest}
+ return {render,clear,loadExample,ingest,digest,hasFiles:()=>batch.length>0||loading}
 })()
