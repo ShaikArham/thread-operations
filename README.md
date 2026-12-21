@@ -45,3 +45,23 @@ Open index.html#discovery or load the three CSV files in examples/ as one agreem
 **Validation.** For each order, remove it and repeat the entire search. If equally good hypotheses or possible thresholds in an unobserved interval disagree on the omitted amount, the prediction is unresolved. Omitted rows never set the training thresholds. Only a unique, gap-free model with every historical and omitted draft correct can proceed from Discovery to owner review. A saved answer must also agree to unlock the discovered workflow. The original Rule studio still permits explicit operator selection among basic policies on ambiguous histories. It cannot grant approval to a learned split that failed Discovery checks.
 
 **Limits.** Inputs are assumed independent and within the same agreement. Leave-one-out performance on designed records does not establish accuracy on new customers or identify a causal policy. No support for multiple nested conditions, date changes, taxes or arbitrary formulas. The lower observed cutoff is shown as one hypothesis when a gap exists. All computation is local. No model API or paid service is required.
+
+## Thread V4 | Three generated operational workspaces
+
+Open dist/index.html to start with Construction. Direct entry fragments are #construction, #logistics, #manufacturing, #studio and #discovery. Choose Workspaces to return to the last selected industry. The billing tools are independent from the scheduling examples. No dispatch, equipment control or real approval occurs. All organisations, rules and limits are fictional examples. Never use these values to make safety decisions.
+
+| Definition | Generated records | Example to try |
+| --- | --- | --- |
+| Construction | Lifts, cranes, load, wind and plan sign-off | Approve L104. Preview a wind limit of 30 km/h. Applying the change withdraws approval because the record shows 31 km/h. |
+| Logistics | Routes, vehicles, pallet count, cargo temperature and seal | R103 assigns eight pallets to a six-pallet van. Edit the count to six, then release the route. |
+| Manufacturing | Batches, presses, planned units, quality samples and tooling | B103 needs 150 units at 40 per hour. Change the end hour from 12 to 13. Four hours provide capacity for 160 units. |
+
+### How generation works
+
+Each predefined model declares its vocabulary, fields, resource catalogue, numeric policy bounds, checks and synthetic inputs. dist/operations.js interprets these definitions and dist/workspaces.js builds the day planner, detail panel, forms, policy preview and action gate. View definition displays the active model. This is runtime rendering from three supplied definitions. It does not infer a new industry from arbitrary business documents.
+
+Each record reserves a single resource for an interval with an inclusive start and exclusive end on one fictional day, in whole hours from 06:00 to 20:00. Adjacent reservations are valid. Overlaps block both records, even if a different check already failed. All saves recheck bookings. Editing approved work removes approval. Policy preview evaluates the entire day without mutation and lists status changes. Applying a change withdraws approval for newly blocked records. The simulation requires another approval after a block clears. The model omits setup times, travel, live telemetry, multi-day jobs and actual execution tracking.
+
+The three workspaces have separate in-memory state. Switch between them without losing changes. Refresh or Reset clears them. Export saves the selected workspace's JSON definition, current rows, checks, policy history and simulated approvals. It is an editable local snapshot, not an authenticated audit record.
+
+Run `node --test test.cjs operations.test.cjs` for the engine checks. The simulated DOM suite includes all three workspaces, the previous billing and discovery flows, and reset behaviour. See the jsdom instructions above.

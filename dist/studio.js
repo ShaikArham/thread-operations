@@ -17,20 +17,21 @@ function start(texts,target=0){
  go(target)
 }
 function go(i){
- page=i;all('nav button').forEach((b,j)=>b.setAttribute('aria-current',i===j?'page':'false'))
- ;[studio,historyView,verification,discoveryView][page]()
+ page=i;all('nav button').forEach((b,j)=>b.setAttribute('aria-current',i===Number(b.dataset.page)?'page':'false'))
+ $('#source').textContent=(i===4||exampleType>=0?'Synthetic data':'Local import')+'  ·  Session only  ·  No live writes'
+ ;[studio,historyView,verification,discoveryView,showWorkspaces][page]()
 }
-all('nav button').forEach((b,i)=>b.onclick=()=>go(i))
+all('nav button').forEach((b,i)=>b.onclick=()=>go(Number(b.dataset.page)))
 function modal(content){
  $('#modal').innerHTML=content
  dialog.showModal()
 }
 $('.close').onclick=()=>dialog.close()
 $('#reset').onclick=()=>{
- modal('<h2>Reset this session?</h2><p>Clear imports, decisions and test results, then restore the synthetic example.</p><button class="primary" id="confirm">Reset demo</button>')
- $('#confirm').onclick=()=>{dialog.close();start(sample)}
+ modal('<h2>Reset this session?</h2><p>Clear all three operational workspaces, imports, decisions and test results, then restore the synthetic example.</p><button class="primary" id="confirm">Reset demo</button>')
+ $('#confirm').onclick=()=>{dialog.close();resetWorkspaces();start(sample,page===4?4:0)}
 }
-$('#guide').onclick=()=>modal(`<div class="label">FIELD GUIDE &nbsp; / &nbsp; 01–03</div><h2>How Thread works</h2>
+$('#guide').onclick=()=>page===4?workspaceGuide():modal(`<div class="label">FIELD GUIDE &nbsp; / &nbsp; 01–03</div><h2>How Thread works</h2>
 <p>When a supplier signs for a delivery, the customer may dispute part of it. Which quantity should accounts bill? Past invoices alone can leave several answers open.</p>
 <h3>01 &nbsp; Compare rules</h3><p>In Discovery, load the 12-order example or import an agreement to search for conditional policies. Rule studio compares the three basic policies. Thread joins three CSVs by order and docket. It tests three fixed policies and varies accepted quantities to find a case where they disagree. The studio shows a hypothetical change, leaving records intact.</p>
 <h3>02 &nbsp; Make a decision</h3><p>Move the slider and inspect a policy. Enter the amount you expect independently. The simulation treats this as the owner's answer for one agreement. Defer if you need more information.</p>
@@ -249,5 +250,6 @@ function discoveryView(){
   $('#tryRow').onclick=()=>{dialog.close();d=inputOf(r);discoveryView();$('#loadId').focus()}
  })
 }
+sector=Math.max(0,ops.models.findIndex(m=>location.hash==='#'+m.key))
 if(location.hash==='#discovery')start(Discovery.fixture(),3)
-else start(sample)
+else start(sample,location.hash==="#studio"?0:4)
