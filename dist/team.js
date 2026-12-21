@@ -55,6 +55,7 @@ function teamView(){
  const ready=Team.grants(p).length,free=t.devices.filter(d=>!t.people.some(x=>x.device===d))
  return `<article data-person="${p.id}"><div class="label">${p.role}</div><h2>${p.id} · ${p.left?'Offboarded':ready?'Ready':'In progress'}</h2>
  ${line('Account',p.account?'Enabled':'Disabled')}${line('Laptop',p.device||'Unassigned')}${line('Safety induction',p.training?'Complete':'Pending')}${line('Manager approval',p.manager?'Granted':'Absent')}
+ <div class="accessMeter" aria-label="Access prerequisites">${[p.account,p.device,p.training,p.manager].map(done=>`<i class="${done?'complete':''}"></i>`).join('')}</div>
  <p>${ready?'Can read schedules, dispatch and confirm deliveries.':'Operational access disabled.'} Finance access denied.</p>
  <div class="release-tools">${p.left?'':button('account','Enable account',p.account)+button('training','Record induction',p.training)+(p.device?'':button('issue','Assign '+(free[0]||'laptop'),!free.length))+button('approve','Manager approval',ready||!p.device||!p.account||!p.training)+button('switch','Put on duty',!ready||p.id===t.actor)+button('leave','Offboard')}
  ${p.device?button('return','Recover '+p.device):''}</div></article>`

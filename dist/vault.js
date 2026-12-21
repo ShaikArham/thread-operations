@@ -90,7 +90,7 @@ async function versionLibrary(){
      const next=await db.rollback(v,companies[i])
      sector=i<0?companies.length:i
      companies[sector]=next
-     dialog.close();showWorkspaces()
+     dialog.close();navigate('workspaces')
     })
    }
   }

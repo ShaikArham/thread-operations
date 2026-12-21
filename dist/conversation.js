@@ -39,8 +39,9 @@ function conversation(session){
  <h3>Source description</h3><p>${esc(session.text)}</p>
  <p>Questions are generated locally from missing or inconsistent fields. Use fictional information. No external AI service.</p>
  </section></div></section>`
- $('#reviseBrief').onclick=builderView
- $('#newInterview').onclick=()=>{description='';builderView();$('#brief').focus()}
+ reflectScreen('interview')
+ $('#reviseBrief').onclick=()=>navigate('generate')
+ $('#newInterview').onclick=()=>{description='';navigate('generate');$('#brief').focus()}
  all('[data-rewind]').forEach((b,i)=>b.onclick=()=>{session.steps.splice(i);conversation(session)})
  if(!q){$('#finishInterview').onclick=()=>reviewDefinition(session);return}
  function submit(patch){

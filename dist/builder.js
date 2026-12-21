@@ -82,7 +82,8 @@ function reviewDefinition(session){
  }
  form.oninput=()=>{accept.checked=false;update()}
  accept.onchange=update
- $('#editText').onclick=builderView
+ reflectScreen('generate')
+ $('#editText').onclick=()=>navigate('generate')
  if(session)$('#reviewAnswers').onclick=()=>conversation(session)
  form.onsubmit=e=>{
   e.preventDefault();update()
@@ -93,7 +94,7 @@ function reviewDefinition(session){
   companies.push({...ops.create(m),selected:m.prefix+'102'})
   sector=companies.length-1
   description=Compiler.examples[0][1]
-  showWorkspaces()
+  navigate('workspaces')
   $('#buildNew').focus()
  }
  update()

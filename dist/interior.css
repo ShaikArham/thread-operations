@@ -102,3 +102,29 @@ dialog.cinema .close{top:12px;right:11px;width:36px;height:36px;padding:0;border
 }
 @media(max-width:390px){.playerTabs button{font-size:11px;padding:8px 6px}.connection .crosslinks button{font-size:10px}.crosslinks img{width:28px}.inside main .ribbon strong{font-size:18px}.inside main .ribbon{padding:13px}.inside main .ribbon>div{padding:5px}}
 
+
+.historyFilters{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.historyFilters label{display:grid;gap:5px;font:700 13px Manrope}
+.historyFilters select{padding:10px 24px 10px 12px;border-radius:12px}
+.routeMeter,.accessMeter{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0;gap:4px}
+.routeMeter span{font:700 12px Manrope;color:#637977}
+.routeMeter span:before,.accessMeter i{content:'';display:block;background:#dce7e1;height:6px;border-radius:10px;margin-bottom:8px;transform-origin:left;animation:fillBar .55s ease-out}
+.routeMeter .done:before,.accessMeter .complete{background:#1b886c}
+.routeMeter span.done{color:#0d584e}
+#changes>p{padding:12px}
+#linkedFiles,#compareCustomer{margin:0 6px 12px 0}
+#changes .changeRow>div{flex:1 1 190px}
+#changes .changeRow strong{font-size:15px}
+body.inside .gallery [data-link] strong{display:block}
+.inside .ops .release-tools,.inside .ops .op-actions{row-gap:7px}
+.inside .staff article[data-person] .detail{padding-block:12px}
+@media(max-width:620px){
+ .routeMeter span{font-size:10px}
+ .routeMeter{grid-template-columns:1fr 1fr;gap:12px}
+ .activeOrder #linkedOrder{font-size:13px}
+ .labLinks button{padding:10px 9px}
+ .inside main .summaryBand img{height:82px}
+ .inside main .profilePage .summaryBand h1{font-size:29px}
+ .historyFilters select{font-size:16px}
+}
+

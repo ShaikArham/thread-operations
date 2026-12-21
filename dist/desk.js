@@ -16,6 +16,7 @@ function firmView(id=focusOrder){
  <div class="ribbon">${[['Order value',euro(t.exposure)],['Awaiting review',t.held],['Approved drafts · ex VAT',euro(t.ready)]].map(([l,v])=>`<div>${l}<strong>${v}</strong></div>`).join('')}</div>
  <div class="desk"><aside><h3>${c.mapping?'Imported orders':'Dispatch board'}</h3>${c.orders.slice().sort((a,b)=>a.slot-b.slot).map(o=>`<button data-order="${o.id}" aria-pressed="${o===r}"><strong>${hour(o.slot)} · ${o.truck} / #${o.id}</strong>${customer(o)} · ${o.approved?'Reviewed':o.stage}</button>`).join('')}</aside>
  <article><div class="label">ORDER ${r.id} · ${r.stage}</div><h2>${customer(r)}</h2>
+ <div class="routeMeter" aria-label="Order progress">${['Scheduled','Dispatched','Delivered','Approved'].map((name,i)=>`<span class="${i<=(r.approved?3:['Scheduled','Dispatched','Delivered'].indexOf(r.stage))?'done':''}">${name}</span>`).join('')}</div>
  <div class="chain">${[r.customer,'#'+r.id,r.truck+' · '+hour(r.slot),r.stage==='Delivered'?r.ref:r.stage,r.approved?preview:'Pending'].map(x=>'<span>'+safe(x)+'</span>').join('')}</div>
  <p>${safe(r.source)} · ${r.s} t at ${euro(r.rate)}/t · ${r.a} t accepted</p>
  ${r.original?`<details class="sourceRow"><summary>Source evidence · ${r.actual===null?'Open draft':euro(r.actual)+' historical'}</summary><p>${r.original.map(safe).join(' · ')}</p><small>${safe(c.mapping.join(' / '))}</small></details>`:''}
@@ -24,8 +25,8 @@ function firmView(id=focusOrder){
  <p>${r.s-r.a} t disputed · Policy preview <b>${preview}</b></p>
  <div class="release-tools">${labels.map((l,i)=>`<button data-policy="${i}" aria-pressed="${r.policy===i}">${l} · ${euro(Company.amount(r,i))}</button>`).join('')}</div>
  ${r.approved?'<strong>Reviewed · '+preview+'</strong>':r.policy===null?'Select agreed terms to review a draft.':action('approve','Approve '+preview)}`}</div>
- <p role="alert" id="firmError"></p><h3>Decision history</h3>
- ${c.events.slice().reverse().filter(e=>e.id===r.id||e.ids?.includes(r.id)).map(e=>`<p>v${e.revision} · ${safe(e.action)} · ${e.before?e.before.a+' → '+e.after.a+' t':e.role+' · '+(e.expected===null?'Deferred':euro(e.expected))+' · '+e.ids.length+' orders'} · approved total ${euro(e.prior.ready)} → ${euro(e.total.ready)}</p>`).join('')||'No changes yet.'}</article></div></section>`
+ <p role="alert" id="firmError"></p><div class="sourceTitle"><h3>Decision history</h3><button id="allChanges">View activity →</button></div>
+ ${c.events.slice().reverse().filter(e=>e.id===r.id||e.ids?.includes(r.id)).map(e=>`<p>v${e.revision} · ${safe(e.action)} · ${safe(describeEvent(e))} · approved total ${euro(e.prior.ready)} → ${euro(e.total.ready)}</p>`).join('')||'No changes yet.'}</article></div></section>`
  if(!c.mapping&&r.stage==='Delivered'){
   $('#companyTools').insertAdjacentHTML('beforeend','<button id="checkAgreement">Review agreement</button>')
   $('#checkAgreement').onclick=()=>navigate('orders')
@@ -55,6 +56,7 @@ function firmView(id=focusOrder){
    $('#restoreLedger').onclick=()=>{firm=previousLedger.firm;focusOrder=previousLedger.id;previousLedger=null;dialog.close();navigate("company",false)}
   }
  }
+ $('#allChanges').onclick=()=>navigate('activity')
  teamPanel()
  const list=$('.desk aside'),item=list.querySelector('[aria-pressed=true]')
  list.scrollTop=Math.max(0,item.offsetTop-list.offsetTop-list.clientHeight/2)

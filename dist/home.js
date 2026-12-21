@@ -19,11 +19,11 @@ function classic(step=0){
  $('#company').onclick=()=>navigate('company')
  $('#peopleDesk').onclick=()=>navigate('team')
  $('#proof').onclick=()=>navigate('benchmark')
- $('#exploreDocs').onclick=()=>{go(5);Inbox.loadExample()}
+ $('#exploreDocs').onclick=()=>navigate('documents')
  $('#begin').onclick=()=>navigate('import')
- $('#printDemo').onclick=()=>{go(4);launchInterview(Interview.demo)}
- $('#lateDemo').onclick=()=>{go(4);lab()}
- $('#askDemo').onclick=()=>{go(4);askView()}
+ $('#printDemo').onclick=()=>navigate('interview')
+ $('#lateDemo').onclick=()=>navigate('simulate')
+ $('#askDemo').onclick=()=>navigate('ask')
  if(step===2){
   $('.introActions').insertAdjacentHTML('beforeend','<button id="otherTerms">Different terms? Try €1,440 →</button>')
   $('#otherTerms').onclick=()=>navigate('import')
@@ -48,7 +48,7 @@ function filmPair(){
 }
 function watchFilm(which='thread'){
  const why=which==='why',key=why?'why':'thread'
- const transcript=why?"WEBVTT Why did I build Thread? Reading Dubsof's founders' letter, one detail stayed with me. They spend time with businesses to learn how work actually gets done. So I asked a question. What could an invoice history miss? Imagine a customer accepts only part of a delivery. Two rules can agree on every past invoice, then disagree on this one. Thread makes that difference visible, so the team knows what to ask before switching systems. That's the kind of software I want to build.":"Every delivery tells a story. But what happens when the numbers disagree? The driver signs for twenty tonnes. The customer accepts sixteen. Which number goes on the invoice? Meet Thread. One place to follow an order, from dispatch to approval. Here, the agreement says to bill half of anything in dispute. So those four tonnes? Two go on the bill. At eighty euros a tonne, that brings the draft to fourteen hundred and forty euros. Accounts can check the calculation, approve it, and see exactly what changed. Thread. Every decision, back to its source. Fictional example \u00b7 \u20ac1,600 full load \u00b7 \u20ac1,440 draft \u00b7 \u20ac160 difference."
+ const transcript=why?"Why did I build Thread? Reading Dubsof's founders' letter, one detail stayed with me. They spend time with businesses to learn how work actually gets done. So I asked a question. What could an invoice history miss? Imagine a customer accepts only part of a delivery. Two rules can agree on every past invoice, then disagree on this one. Thread makes that difference visible, so the team knows what to ask before switching systems. That's the kind of software I want to build.":"Every delivery tells a story. But what happens when the numbers disagree? The driver signs for twenty tonnes. The customer accepts sixteen. Which number goes on the invoice? Meet Thread. One place to follow an order, from dispatch to approval. Here, the agreement says to bill half of anything in dispute. So those four tonnes? Two go on the bill. At eighty euros a tonne, that brings the draft to fourteen hundred and forty euros. Accounts can check the calculation, approve it, and see exactly what changed. Thread. Every decision, back to its source. Fictional example \u00b7 \u20ac1,600 full load \u00b7 \u20ac1,440 draft \u00b7 \u20ac160 difference."
  const content=`<div class="miniScreen"><div class="playerTabs"><button data-film="thread" aria-pressed="${!why}">Product · 42s</button><button data-film="why" aria-pressed="${why}">Why Dubsof · 32s</button></div>
  <video aria-label="${why?'Why I built Thread':'Thread product film'}" controls autoplay playsinline src="${key}.mp4"><track kind="captions" src="${key}.vtt" srclang="en" label="English"></video>
  <div class="filmNote">${why?'Inspired by <a href="https://dubsof.com/letter" target="_blank" rel="noopener">Dubsof’s founders’ letter ↗</a>. Independent work, unaffiliated with Dubsof.':'A disputed delivery at fictional Ferrybank Aggregates.'} <small>AI narration</small></div>
@@ -60,7 +60,7 @@ function watchFilm(which='thread'){
   dialog.classList.add('cinema');modal(content)
   dialog.addEventListener('close',()=>{
    dialog.classList.remove('cinema')
-   if($('#modal .miniScreen'))$('#modal').replaceChildren()
+   if($('#modal .miniScreen')){$('#modal video').pause();$('#modal').replaceChildren()}
   },{once:true})
  }
  all('[data-film]').forEach(b=>b.onclick=()=>watchFilm(b.dataset.film))
@@ -75,8 +75,9 @@ function refreshContext(){
  const item=firm.orders.find(o=>o.id===focusOrder)||firm.orders[0]
  if(!item)return
  $('#linkedOrder').value=item.id
- $('#contextState').textContent=item.actual!=null?'Historical':item.approved?'Approved':item.stage!=='Delivered'?item.stage:item.a<item.s?'Disputed':'For review'
- $('#contextState').classList.toggle('amber',!item.approved&&item.stage==='Delivered'&&item.a<item.s)
+ const currentStatus=reviewOrders(firm).find(x=>x.o===item).status
+ $('#contextState').textContent=currentStatus
+ $('#contextState').classList.toggle('amber',['Disputed','On hold','Check terms'].includes(currentStatus))
 }
 function renderContext(route){
  const el=$('#contextStrip')
@@ -154,18 +155,34 @@ function aboutPage(){
   }catch(e){if(e.name!=='AbortError')note.textContent=url}
  }
 }
+function describeEvent(e){
+ const a=e.after,b=e.before
+ if(e.note)return e.note
+ if(!a||!b)return e.expected==null?'Awaiting a decision':'Expected draft '+euro(e.expected)
+ switch(e.action){
+  case 'approve': return 'Draft approved for '+euro(Company.amount(a,a.policy))+(e.agreement?' · '+e.agreement:'')
+  case 'correct':return 'Accepted weight changed from '+b.a+' t to '+a.a+' t'+(b.approved?' · Approval cleared':'')
+  case 'schedule':return 'Departure moved from '+hour(b.slot)+' to '+hour(a.slot)
+  case 'policy':return ['Full signed weight','Accepted only','Hold disputed invoices','Accepted plus half disputed'][a.policy]||'Rule updated'
+  case 'Booked':return a.truck+' booked for '+hour(a.slot)+' · '+a.s+' t'
+  case 'dispatch':return a.truck+' left the yard'
+  case 'receive':return 'Delivery confirmed · '+a.a+' t accepted'
+  default:return e.action
+ }
+}
 function activityPage(){
  page=-1
  $('#source').textContent='Session history · Synthetic records'
  main.innerHTML=`<div class="hub"><div class="deskHeading"><div><div class="overline">Ferrybank Aggregates</div><h1>Activity</h1></div></div>
- <label>Order <select id="filterOrder"><option value="">All orders</option>${firm.orders.map(o=>`<option value="${safe(o.id)}">#${safe(o.id)}</option>`).join('')}</select></label>
+ <div class="historyFilters"><label>Order <select id="filterOrder"><option value="">All orders</option>${firm.orders.map(o=>`<option value="${safe(o.id)}">#${safe(o.id)}</option>`).join('')}</select></label><label>Event <select id="eventKind"><option value="">All events</option>${[...new Set(firm.events.map(e=>e.action))].map(k=>`<option value="${safe(k)}">${safe(k)}</option>`).join('')}</select></label></div>
  <div id="changes" aria-live="polite"></div></div>`
  const filter=$('#filterOrder')
  function refresh(){
-  const events=firm.events.filter(e=>!filter.value||e.id===filter.value||e.ids?.includes(filter.value)).reverse()
-  $('#changes').innerHTML=events.map(e=>`<div class="changeRow"><div><small>Change ${e.revision} · ${safe(e.actor||e.role||'Operations')}</small><strong>${safe(e.action)} · ${safe(e.id||e.ids?.join(', ')||'Ledger')}</strong></div><div>${e.note?safe(e.note):e.before?e.before.a+' → '+e.after.a+' t':''} ${safe(e.agreement||'')}<strong>${e.total?euro(e.total.ready)+' approved':''}</strong></div>${e.id?`<button data-event-order="${safe(e.id)}">Review order →</button>`:''}</div>`).join('')||'<p>No changes yet. Corrections, dispatches and approvals appear here.</p>'
+  const events=firm.events.filter(e=>!filter.value||e.id===filter.value||e.ids?.includes(filter.value)).filter(e=>!$('#eventKind').value||e.action===$('#eventKind').value).reverse()
+  $('#changes').innerHTML=events.map(e=>`<div class="changeRow"><div><small>Change ${e.revision} · ${safe(e.actor||e.role||'Operations')}</small><strong>${safe(e.action)} · ${safe(e.id||e.ids?.join(', ')||'Ledger')}</strong></div><div>${safe(describeEvent(e))}<strong>${e.total?'Ledger total · '+euro(e.total.ready):''}</strong></div>${e.id?`<button data-event-order="${safe(e.id)}">Review order →</button>`:''}</div>`).join('')||'<p>No matching changes. Corrections, handovers and approvals appear here.</p>'
   all('[data-event-order]').forEach(b=>b.onclick=()=>{focusOrder=b.dataset.eventOrder;navigate('orders')})
  }
+ $('#eventKind').onchange=refresh
  filter.value=focusOrder
  filter.onchange=()=>{if(filter.value)focusOrder=filter.value;refreshContext();refresh()}
  refresh()
@@ -260,6 +277,15 @@ function gallery(){
  $('#helpLab').onclick=()=>$('#guide').click()
 }
 function home(){navigate('')}
+let routeInProgress=false
+function reflectScreen(route){
+ if(routeInProgress||!document.body.dataset.ready)return
+ if(['http:','https:'].includes(location.protocol)&&location.hash.slice(1)!==route)history.pushState(null,'','#'+route)
+ const current=route==='documents'?'documents':'lab'
+ all('.sections a').forEach(el=>el.setAttribute('aria-current',el.dataset.route===current?'page':'false'))
+ renderContext(route)
+ document.title='Thread · '+(main.querySelector('h1')?.textContent||route)
+}
 function navigate(route,write=true){
  if(dialog.open)dialog.close()
  if(write&&location.hash.slice(1)!==route&&['http:','https:'].includes(location.protocol))history.pushState(null,'',route?'#'+route:location.pathname+location.search)
@@ -271,6 +297,8 @@ function navigate(route,write=true){
  const sectorIndex=ops.models.findIndex(m=>route===m.key)
  const pages=['studio','records','verification','discovery','workspaces','documents']
  const n=pages.indexOf(route)
+ routeInProgress=true
+ try{
  if(journeyPaths.includes(route))stepsView(journeyPaths.indexOf(route))
  else if(sectorIndex>=0){sector=sectorIndex;go(4)}
  else if(n>=0){
@@ -280,6 +308,8 @@ function navigate(route,write=true){
   const views=new Map([['',overview],['rules',rulePage],['orders',reviewPage],['data',transferPage],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
   ;(views.get(route)||overview)()
  }
+ }finally{routeInProgress=false}
+ document.body.dataset.ready='true'
  renderContext(route)
  if(['http:','https:'].includes(location.protocol)){window.scrollTo(0,0);if(!dialog.open)main.focus({preventScroll:true})}
 }
@@ -414,7 +444,7 @@ function reviewPage(){
   <select id="simulateProof" aria-label="Evidence scenario">${Object.entries(Contracts.scenarios).map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}</select><p role="status" id="simulationResult"></p></details>`:
   `<p>${firm.mapping?'See the imported terms and original row in Dispatch.':'Confirm delivery before checking the invoice.'}</p>`}
   ${canCompare?'<button id="compareCustomer">Test a billing rule</button>':''}
-  <button class="primary" id="resolveOrder">${canCompare?'Review delivery':'Open dispatch'} →</button>
+  <button id="linkedFiles">View evidence</button><button class="primary" id="resolveOrder">${canCompare?'Review delivery':'Open dispatch'} →</button>
   <div class="handover"><h3>Handover</h3>${events.map(e=>`<p><b>${safe(e.actor)}</b> · ${safe(e.note)}</p>`).join('')}
   <form id="handoverForm"><select aria-label="Responsible team" id="noteTeam"><option>Accounts</option><option>Dispatch</option><option>Operations</option></select><input id="noteText" maxlength="160" placeholder="Add a session note" aria-label="Note" required><button>Save note</button></form></div>`
   if(canCompare){
@@ -426,6 +456,7 @@ function reviewPage(){
    }
    select.onchange()
   }
+  $('#linkedFiles').onclick=()=>navigate('documents')
   $('#resolveOrder').onclick=()=>navigate(canCompare?'deliveries':'company')
   $('#handoverForm').onsubmit=e=>{
    e.preventDefault()

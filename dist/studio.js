@@ -22,6 +22,7 @@ function go(i){
  page=i;all('nav button').forEach((b,j)=>b.setAttribute('aria-current',i===Number(b.dataset.page)?'page':'false'))
  $('#source').textContent=i===5?'Local document review · Session only':(i===4||exampleType>=0?'Synthetic data':'Local import')+'  ·  Local only  ·  No live writes'
  ;[studio,historyView,verification,discoveryView,showWorkspaces,Inbox.render][page]()
+ reflectScreen(['studio','records','verification','discovery','workspaces','documents'][i])
 }
 all('nav button').forEach((b,i)=>b.onclick=()=>go(Number(b.dataset.page)))
 function modal(content){

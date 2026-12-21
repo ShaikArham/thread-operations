@@ -39,11 +39,11 @@ function showWorkspaces(){
  </section>
  <section class="panel details"></section>
  </div><p class="opsNote">Simulation only · One day, local time · Policy v${s.version} · <button class="link" id="helpOps">How it works ↗</button></p></section>`
- $('#scenario').onclick=()=>lab(s)
- $("#ask").onclick=()=>askView(s)
+ $('#scenario').onclick=()=>navigate('simulate')
+ $("#ask").onclick=()=>navigate('ask')
  $('#versions').onclick=versionLibrary
- $('#tryInterview').onclick=()=>launchInterview(Interview.demo)
- $('#buildNew').onclick=()=>builderView()
+ $('#tryInterview').onclick=()=>navigate('interview')
+ $('#buildNew').onclick=()=>navigate('generate')
  all('[data-sector]').forEach((b,i)=>b.onclick=()=>{sector=i;showWorkspaces()})
  $('#showMap').onclick=()=>{mapMode=true;showWorkspaces()}
  $('#showSchedule').onclick=()=>{mapMode=false;showWorkspaces()}
