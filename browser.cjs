@@ -59,7 +59,7 @@ async function run(browser,width,height){
   await text('.draftTotal',/1,440/)
   await click('#how');await click('.close')
   await click('#reel')
-  await page.waitForFunction(()=>{const v=document.querySelector('video');return v.duration>21&&v.duration<23&&v.currentTime>0.15})
+  await page.waitForFunction(()=>{const v=document.querySelector('video');return v.duration>41&&v.duration<43&&v.currentTime>0.15})
   await click('.transcript summary');await text('.transcript',/€160/);await click('.close')
   await click('#startDemo');await check('delivery')
   await click('#nextStep');await check('past');await click('#nextStep');await check('decision')
@@ -95,7 +95,7 @@ async function run(browser,width,height){
   if(width===1440||width===390){
    await page.goto(url)
    await click('#reel')
-   await page.waitForFunction(()=>document.querySelector('video')?.ended,null,{timeout:40000})
+   await page.waitForFunction(()=>document.querySelector('video')?.ended,null,{timeout:65000})
    await click('.close')
   }
   for(const route of ['studio','records','verification','discovery','workspaces','simulate','ask','interview','classic']){

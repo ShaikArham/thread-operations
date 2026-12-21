@@ -9,7 +9,7 @@ function classic(step=0){
  main.innerHTML=`<section class="intro">
  <div><div class="eyebrow">THREAD &nbsp; / &nbsp; SYNTHETIC DEMO &nbsp; · &nbsp; 0${step+1} OF 03</div>
  <h1>${titles[step]}</h1><p>${notes[step]}</p><div class="introActions">${step===2?'':('<button id="advance">'+(step?'Make the decision →':'Change the delivery →')+'</button>')}
- <button class="ghost" id="reel">▷ &nbsp; Film · 22s</button>${step?'<button class="ghost" id="previous">Back</button>':''}</div></div>
+ <button class="ghost" id="reel">▷ &nbsp; Film · 42s</button>${step?'<button class="ghost" id="previous">Back</button>':''}</div></div>
  <div class="paths"><div class="ticket"><small>ORDER ${load.id}</small><strong>${load.a} t</strong>accepted</div>
  <svg viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">${[50,150,250].map(y=>'<path d="M0 150 C50 150 50 '+y+' 100 '+y+'"/>').join('')}</svg>
  <div class="heroChoices">${figures.map((f,i)=>`<button data-choice="${i}" ${step===2?'':'disabled'}>${rules[i].name}<strong>${euro(f.amount)}${step===2?' ↗':''}</strong></button>`).join('')}</div></div></section>
@@ -44,7 +44,7 @@ function classic(step=0){
 }
 
 function watchFilm(){
-  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, 22-second narrated walkthrough" src="thread.mp4"><track kind="captions" src="thread.vtt" srclang="en" label="English"></video><details class="transcript"><summary>English transcript</summary><p>The docket says twenty tonnes. The customer accepted sixteen. Their agreement covers half the difference. That brings the draft to fourteen hundred and forty euros. Accounts can trace the decision back to the order.</p><p>Fictional example · €1,600 full load · €1,440 draft · €160 difference.</p></details>')
+  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, 42-second narrated walkthrough" src="thread.mp4?v=29"><track kind="captions" src="thread.vtt?v=29" srclang="en" label="English"></video><details class="transcript"><summary>English transcript</summary><p>Every delivery tells a story. But what happens when the numbers disagree? The driver signs for twenty tonnes. The customer accepts sixteen. Which number goes on the invoice? Meet Thread. One place to follow an order, from dispatch to approval. Here, the agreement says to bill half of anything in dispute. So those four tonnes? Two go on the bill. At eighty euros a tonne, that brings the draft to fourteen hundred and forty euros. Accounts can check the calculation, approve it, and see exactly what changed. Thread. Every decision, back to its source.</p><p>Fictional example · €1,600 full load · €1,440 draft · €160 difference.</p></details>')
   dialog.classList.add('cinema')
   dialog.addEventListener('close',()=>{dialog.classList.remove('cinema');$('#modal').replaceChildren()},{once:true})
  }
@@ -72,7 +72,7 @@ function aboutPage(){
  ['Portfolio','Analytics and business systems','https://arham-bi.vercel.app/']]
  main.innerHTML=`<div class="hub profilePage"><div class="summaryBand"><div><h1>About Thread</h1><p>From a delivery docket to a reviewed invoice.</p><div class="quick"><button id="reel">Play film</button></div></div><img src="yard.svg" alt=""></div>
  <section class="lower bio" id="about"><div><div class="overline">The problem</div><h2>Which tonnes count?</h2></div>
- <div><p>A signed docket says what arrived. It rarely tells accounts what to charge when a customer disputes part of the load. Thread checks the dated agreement against worked examples, shows the calculation and leaves approval with a person.</p><p>Ferrybank and its records are fictional. This independent application runs in your browser. A shared link opens a fresh desk without your changes or files.</p><div class="quick"><button id="shareDesk">Share Thread ↗</button><a href="thread.mp4" download="Thread.mp4">Download film ↓</a></div><output id="shareNote"></output></div></section>
+ <div><p>A signed docket says what arrived. It rarely tells accounts what to charge when a customer disputes part of the load. Thread checks the dated agreement against worked examples, shows the calculation and leaves approval with a person.</p><p>Ferrybank and its records are fictional. This independent application runs in your browser. A shared link opens a fresh desk without your changes or files.</p><div class="quick"><button id="shareDesk">Share Thread ↗</button><a href="thread.mp4?v=29" download="Thread.mp4">Download film ↓</a></div><output id="shareNote"></output></div></section>
  <section class="lower bio" id="builder"><div><div class="overline">About the builder</div><h2>Shaik Arham Saquib</h2><a href="https://github.com/ShaikArham" target="_blank" rel="noopener">GitHub ↗</a></div>
  <div><p>I’m based in Dublin and hold an MSc in Computing (Data Analytics) from DCU. My work at Hitachi Digital Services involved SQL, Oracle reporting and investigating problems in business systems.</p><p>I built Thread around a question I care about. When the numbers disagree, can the person making the decision see exactly why?</p></div></section>
  <div class="apps">${projects.map(([name,sub,url])=>`<a href="${url}" target="_blank" rel="noopener"><strong>${name} ↗</strong>${sub}</a>`).join('')}</div></div>`
