@@ -1,12 +1,12 @@
 const {JSDOM}=require('jsdom'),assert=require('node:assert/strict'),fs=require('fs')
 const read=f=>fs.readFileSync('dist/'+f,'utf8')
 const w=new JSDOM(read('index.html'),{runScripts:'outside-only'}).window
-const get=s=>w.document.querySelector(s),click=s=>get(s).click(),input=(s,v)=>{get(s).value=v;get(s).dispatchEvent(new w.Event('input'))}
+const get=s=>w.document.querySelector(s),click=s=>get(s).click(),input=(s,v)=>{get(s).value=v;get(s).dispatchEvent(new w.Event('input',{bubbles:true}))}
 let error
 w.addEventListener('error',e=>error=e.message)
 get('dialog').showModal=function(){this.open=true};get('dialog').close=function(){this.open=false}
 w.HTMLElement.prototype.scrollIntoView=()=>{}
-w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('workspaces.js')+'\n'+read('studio.js'))
+w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('builder.js')+'\n'+read('studio.js'))
 click('[data-page="0"]');assert.equal(get('.sum').textContent,'€1,280')
 input('#quantity',9);assert.equal(get('.sum').textContent,'€720')
 click('#find');click('.close');click('#decide');input('#answer','1280');click('form button')
@@ -58,3 +58,21 @@ click('#jobForm button');assert(!get('.job svg'));assert.equal(get('.details h2'
 click('[data-sector="0"]');assert(get('#policy').textContent.includes('30 km/h'))
 click('#reset');click('#confirm');assert(get('#policy').textContent.includes('35 km/h'))
 assert(!error,error);console.log('Workspace checks passed')
+click('#buildNew');click('#readBrief')
+assert(get('#generate').disabled)
+click('#accept');assert(!get('#generate').disabled)
+input('[name=capacity]',110);assert(get('#generate').disabled)
+click('#accept');click('#generate')
+assert.equal(get('h1').textContent,'Bake schedule')
+assert(get('#approve').disabled)
+click('#editRow');input('[name=reading]',180);click('#jobForm button');click('#approve')
+assert.equal(get('#approve').textContent,'Approved ✓')
+click('#buildNew');click('[data-example="2"]');click('#readBrief');click('#accept');click('#generate')
+assert.equal(get('h1').textContent,'Print job schedule')
+click('[data-sector="3"]');assert.equal(get('#approve').textContent,'Approved ✓')
+click('#buildNew');click('#readBrief');click('#accept');assert(get('#generate').disabled)
+click('#editText');input('#brief','Harbour Spa in Cork has 2 baths. We book visits. Each bath holds 5 clients. Water temperature must not exceed 35 °C.')
+click('#readBrief');click('#accept');click('#generate')
+assert.equal(get('h1').textContent,'Visit schedule')
+click('#reset');click('#confirm');assert(!get('[data-sector="3"]'))
+assert(!error,error);console.log('Generator controls passed')

@@ -65,3 +65,26 @@ Each record reserves a single resource for an interval with an inclusive start a
 The three workspaces have separate in-memory state. Switch between them without losing changes. Refresh or Reset clears them. Export saves the selected workspace's JSON definition, current rows, checks, policy history and simulated approvals. It is an editable local snapshot, not an authenticated audit record.
 
 Run `node --test test.cjs operations.test.cjs` for the engine checks. The simulated DOM suite includes all three workspaces, the previous billing and discovery flows, and reset behaviour. See the jsdom instructions above.
+
+## Thread V5 | Generate a workspace from a brief
+
+Use **Generate workspace** or open index.html#generate. The generator extends the three supplied workspaces with additional session-local models. The feature runs entirely in the browser. No external language model, API credential or inference fee is involved.
+
+### A new example
+
+> Harbour School in Donegal has 5 kayaks and schedules trips. Each kayak seats 2 people. Wind must not exceed 14 km/h. Require briefing and permit.
+
+This fictional example illustrates parsing only. Its values are unsuitable for real operations. Use **Review business rules**, compare the fields against **Trace fields to source**, then confirm them. The generator produces five named resources, a trip schedule, a capacity field, an upper limit and two checkboxes. Open the second trip, lower its simulated measurement from 15 to 14 and save. It becomes eligible for manual approval. The third trip still exceeds capacity. Changing one field never fixes an unrelated failure.
+
+### Design
+
+1. dist/compiler.js extracts a company, location, resource pool, scheduled activity, capacity per slot or hour, one numeric minimum or maximum, and up to six required confirmations. It records source sentences for review. Try short sentences such as “We book classes”, “Each room holds 24 people”, “Session duration must not exceed 90 minutes” and “Require coach confirmation”.
+2. dist/builder.js displays missing values, conflicting claims and unrecognised clauses. Only reviewed field values are compiled. Editing fields clears confirmation. The business name must be distinct within the current session.
+3. Compilation constructs a data definition with generated identifiers, typed form controls, resource capacities, rule comparisons and synthetic boundary examples. User descriptions never execute as code. The same operations.js checks, schedule, editor, impact preview, activity log and JSON export used by the original three workspaces also serve generated businesses.
+4. The example planner creates five two-hour bookings with synthetic readings. The first is on the numeric boundary, the second fails the threshold, the third exceeds capacity, the fourth omits the first confirmation if supplied and the fifth passes. The range around the threshold is illustrative. Editing a policy affects the simulation only.
+
+### Limits and checks
+
+This constrained English parser can miss or misinterpret clauses. Review every field. It supports a single pool of 1–30 similar resources, positive integer capacity up to 100,000, a whole-number threshold from −9,999 to 9,999 and up to six boolean confirmations. It does not interpret multiple interacting limits, arbitrary documents or multi-day plans. Singularisation is heuristic. The generated examples test the definition and cannot establish whether the business description was complete. Only the reviewed definition appears in the workspace export. The source description stays in memory during editing. Refresh or Reset clears generated workspaces.
+
+Run `node --test test.cjs operations.test.cjs compiler.test.cjs` and the jsdom suite described above. The latter covers field edits, reconfirmation, approval, switching, duplicate names, new descriptions and reset.

@@ -10,7 +10,7 @@ function resetWorkspaces(){
 resetWorkspaces()
 function workspaceGuide(){
  modal(`<div class="label">WORKSPACES &nbsp; / &nbsp; GUIDE</div><h2>One engine, three operations</h2>
- <p>Select a business to generate its schedule, editor, checks and approval action from a definition. All records and limits are fictional. Nothing controls real equipment or dispatches.</p>
+ <p>Generate workspace opens a local English parser and review form. Use invented details. The five example jobs test the configured limits. No real operational data is required.</p><p>Select a business to generate its schedule, editor, checks and approval action from a definition. All records and limits are fictional. Nothing controls real equipment or dispatches.</p>
  <h3>Try a policy change</h3><p>In Construction, open Wind limit. Lower the example limit to 30 km/h. The preview identifies L104. Apply it, then inspect the blocked lift. Prior approvals that no longer pass are withdrawn.</p>
  <h3>Check another business</h3><p>In Logistics, inspect R103 and compare its pallets with the vehicle capacity. In Manufacturing, inspect B103 and compare planned units with the output available in its time slot.</p>
  <p>Changes remain in this tab until reset or refresh. Export a snapshot for a copy. Rule studio, Records, Verification and Discovery are a separate billing experiment.</p>`)
@@ -24,6 +24,7 @@ function showWorkspaces(){
  const kinds=['Ready','Blocked',m.done]
  main.innerHTML=`
  <section class="ops">
+ <div class="builder-strip"><span><b>Business workspaces</b> <small> · ${companies.length} in this session</small></span><button class="primary" id="buildNew">+ Generate workspace</button></div>
  <div class="switchers">${companies.map(({model:t},i)=>`<button data-sector="${i}" aria-pressed="${sector===i}"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="${t.icon}"/></svg><span><b>${t.title}</b><small>${t.company}</small></span></button>`).join('')}</div>
  <div class="heading"><div><div class="label"><i></i> ${m.company} &nbsp; / &nbsp; ${m.location} &nbsp; · &nbsp; Synthetic</div><h1>${m.board}</h1></div>
  <div class="op-actions"><button id="policy">${policy} · ${s.limit} ${unit} ↗</button><button class="primary" id="addRow">+ Add ${m.item.toLowerCase()}</button></div></div>
@@ -41,6 +42,7 @@ function showWorkspaces(){
  <div class="check-text" role="status">${v.issues.length?v.issues.map(t=>`<p class="notice">${t}</p>`).join(''):'<p class="green">✓ All '+(m.guards.length+1)+' checks passed.</p>'}</div>
  <div class="op-actions"><button id="editRow">Edit</button><button class="primary" id="approve" ${v.status==='Ready'?'':'disabled'}>${s.approved.includes(r.id)?m.done+' ✓':m.action}</button></div></div></section>
  </div><p class="opsNote">Simulation only · One day, local time · Policy v${s.version} · <button class="link" id="helpOps">How it works ↗</button></p></section>`
+ $('#buildNew').onclick=()=>builderView()
  all('[data-sector]').forEach((b,i)=>b.onclick=()=>{sector=i;showWorkspaces()})
  all('[data-job]').forEach(b=>b.onclick=()=>{
   s.selected=b.dataset.job;showWorkspaces()

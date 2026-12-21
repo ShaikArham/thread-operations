@@ -28,8 +28,8 @@ function modal(content){
 }
 $('.close').onclick=()=>dialog.close()
 $('#reset').onclick=()=>{
- modal('<h2>Reset this session?</h2><p>Clear all three operational workspaces, imports, decisions and test results, then restore the synthetic example.</p><button class="primary" id="confirm">Reset demo</button>')
- $('#confirm').onclick=()=>{dialog.close();resetWorkspaces();start(sample,page===4?4:0)}
+ modal('<h2>Reset this session?</h2><p>Clear all generated and example workspaces, imports, decisions and test results, then restore the synthetic example.</p><button class="primary" id="confirm">Reset demo</button>')
+ $('#confirm').onclick=()=>{dialog.close();resetWorkspaces();resetBuilder();start(sample,page===4?4:0)}
 }
 $('#guide').onclick=()=>page===4?workspaceGuide():modal(`<div class="label">FIELD GUIDE &nbsp; / &nbsp; 01–03</div><h2>How Thread works</h2>
 <p>When a supplier signs for a delivery, the customer may dispute part of it. Which quantity should accounts bill? Past invoices alone can leave several answers open.</p>
@@ -253,3 +253,5 @@ function discoveryView(){
 sector=Math.max(0,ops.models.findIndex(m=>location.hash==='#'+m.key))
 if(location.hash==='#discovery')start(Discovery.fixture(),3)
 else start(sample,location.hash==="#studio"?0:4)
+
+if(location.hash==='#generate')builderView()
