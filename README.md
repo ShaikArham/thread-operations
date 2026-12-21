@@ -44,3 +44,7 @@ Bundled dependencies include Manrope, PDF.js and fflate with licences in dist. E
 ## Browser checks
 
 Install Playwright in the test environment and set CHROMIUM to the path to Chromium. Run `node browser.cjs` to exercise the published demo across six viewports. THREAD_URL can point to another served copy. Set SCREENSHOTS to an existing directory to save desktop and phone captures. Touch emulation checks layout and interaction, not physical hardware or iOS Safari.
+
+## Customer rule replay
+
+Open [Rule replay](https://thread-operations.graciouscardinal64.chatgpt.site/#rules) with the fictional ledger. For Harbour Paving the full-weight proposal matches the current delivered order but contradicts the disputed-load example. For Canal Civil the same proposal adds €160 to the current drafts. This comparison does not write a policy or change approvals. All results are illustrative, based on fixed examples and the session’s delivered orders.

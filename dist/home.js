@@ -185,7 +185,7 @@ function navigate(route,write=true){
  if(dialog.open)dialog.close()
  if(write&&location.hash.slice(1)!==route&&['http:','https:'].includes(location.protocol))history.pushState(null,'',route?'#'+route:location.pathname+location.search)
  toggleRail(false)
- const current=route==='import'?'data':['','orders','data','deliveries','company','documents','team','activity','about','import'].includes(route)?route:'lab'
+ const current=route==='import'?'data':['','orders','rules','data','deliveries','company','documents','team','activity','about','import'].includes(route)?route:'lab'
  all('.sections a').forEach(el=>el.setAttribute('aria-current',el.dataset.route===current?'page':'false'))
  const title=$('.sections [aria-current=page]')?.textContent||'Delivery desk'
  document.title='Thread · '+title
@@ -198,7 +198,7 @@ function navigate(route,write=true){
   go(n)
   if(n===5&&!Inbox.hasFiles())Inbox.loadExample()
  }else{
-  const views=new Map([['',overview],['orders',reviewPage],['data',transferPage],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
+  const views=new Map([['',overview],['rules',rulePage],['orders',reviewPage],['data',transferPage],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
   ;(views.get(route)||overview)()
  }
  if(['http:','https:'].includes(location.protocol)){window.scrollTo(0,0);if(!dialog.open)main.focus({preventScroll:true})}
@@ -294,7 +294,7 @@ function reviewPage(){
  $('#source').textContent='Synthetic data · Session only'
  const records=reviewOrders(firm).sort((a,b)=>Number(b.flag)-Number(a.flag))
  let current=records.find(x=>x.o.id===focusOrder)||records[0]
- main.innerHTML=`<div class="hub reviewPage"><div class="deskHeading"><div><div class="overline">Ferrybank Aggregates</div><h1>Order review</h1></div><span>${records.filter(x=>x.flag).length} exceptions · ${records.length} orders</span></div>
+ main.innerHTML=`<div class="hub reviewPage"><div class="deskHeading"><div><div class="overline">Ferrybank Aggregates</div><h1>Order review</h1></div><span>${records.filter(x=>x.flag).length} flagged · ${records.length} orders</span></div>
  <div class="lookup"><input id="lookup" type="search" aria-label="Find order" placeholder="Search customer, order or docket"><select id="stateFilter" aria-label="Order status"><option>All orders</option><option>Exceptions</option>${[...new Set(records.map(x=>x.status))].map(s=>`<option>${safe(s)}</option>`).join('')}</select></div>
  <div class="reviewGrid"><div id="results"></div><article id="inspector" class="ovPanel"></article></div></div>`
  function refresh(){
@@ -319,10 +319,12 @@ function reviewPage(){
   <details class="simulate"><summary>What if the evidence changes?</summary><p>Preview only. The order stays unchanged.</p>
   <select id="simulateProof" aria-label="Evidence scenario">${Object.entries(Contracts.scenarios).map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}</select><p role="status" id="simulationResult"></p></details>`:
   `<p>${firm.mapping?'See the imported terms and original row in Dispatch.':'Confirm delivery before checking the invoice.'}</p>`}
+  ${canCompare?'<button id="compareCustomer">Test a billing rule</button>':''}
   <button class="primary" id="resolveOrder">${canCompare?'Review delivery':'Open dispatch'} →</button>
   <div class="handover"><h3>Handover</h3>${events.map(e=>`<p><b>${safe(e.actor)}</b> · ${safe(e.note)}</p>`).join('')}
   <form id="handoverForm"><select aria-label="Responsible team" id="noteTeam"><option>Accounts</option><option>Dispatch</option><option>Operations</option></select><input id="noteText" maxlength="160" placeholder="Add a session note" aria-label="Note" required><button>Save note</button></form></div>`
   if(canCompare){
+   $('#compareCustomer').onclick=()=>navigate('rules')
    const select=$('#simulateProof')
    select.onchange=()=>{
     const r=Contracts.run(o,select.value)
@@ -341,5 +343,43 @@ function reviewPage(){
   }
  }
  $('#lookup').oninput=refresh;$('#stateFilter').onchange=refresh;refresh()
+}
+
+function compareTerms(book,customer,policy){
+ if(book.mapping||![0,1,2,3].includes(policy))throw Error('Select a supported rule for the example ledger.')
+ const delivered=book.orders.filter(o=>o.customer===customer&&o.stage==='Delivered')
+ const proofs=delivered.map(o=>Contracts.run(o,'clean'))
+ if(!proofs.length||proofs.some(p=>!p.ok))return null
+ const rows=delivered.map((o,i)=>{
+  const base=proofs[i].amount,next=Company.amount(o,policy)
+  return {id:o.id,signed:o.s,accepted:o.a,base,next,delta:next-base,approved:o.approved}
+ })
+ const examples=proofs[0].checks.map(x=>({...x,next:Company.amount(x,policy)}))
+ return {rows,examples,doc:proofs[0].evidence[0],change:rows.reduce((sum,r)=>sum+r.delta,0)}
+}
+function rulePage(){
+ page=-1
+ $('#source').textContent='Read-only simulation · Synthetic data'
+ main.innerHTML=`<div class="hub rulesPage"><div class="deskHeading"><div><div class="overline">Agreement check</div><h1>Test a billing rule</h1></div></div>
+ <p>Would a new system reproduce the customer’s agreement? Replay a proposed rule against delivered orders and worked examples. This preview leaves the ledger unchanged.</p>
+ ${firm.mapping?'<p>Imported orders use the customer interview in Dispatch. Restore the original ledger there to replay the sample contracts.</p><button id="leaveRules">Open dispatch</button>':`<div class="lookup"><label>Customer<select id="ruleCustomer">${firm.customers.map(c=>`<option value="${safe(c.id)}">${safe(c.name)}</option>`).join('')}</select></label>
+ <label>Proposed rule<select id="proposal"><option value="0">Full signed weight</option><option value="1">Accepted weight only</option><option value="2">Hold disputed invoices</option><option value="3">Accepted plus half disputed</option></select></label></div><div id="replayReport" aria-live="polite"></div>`}</div>`
+ if(firm.mapping){$('#leaveRules').onclick=()=>navigate('company');return}
+ $('#ruleCustomer').value=firm.orders.find(o=>o.id===focusOrder)?.customer||firm.customers[0].id
+ function render(){
+  const result=compareTerms(firm,$('#ruleCustomer').value,Number($('#proposal').value))
+  if(!result){$('#replayReport').textContent='No verified examples for this customer.';return}
+  const {rows,doc,examples,change}=result
+  const misses=examples.filter(x=>x.expected!==x.next),changes=rows.filter(x=>x.delta!==0)
+  const signed=x=>(x>0?'+':'')+euro(x)
+  $('#replayReport').innerHTML=`<section class="ovPanel"><h3>${doc.id} · Active agreement</h3><p>${doc.text}</p>
+  <div class="ruleStats"><div>Delivered orders<b>${rows.length}</b></div><div>Different drafts<b>${changes.length}</b></div><div>Net difference<b>${signed(change)}</b></div><div>Examples passed<b>${examples.length-misses.length} / ${examples.length}</b></div></div>
+  <div class="ruleAdvice ${misses.length||changes.length?'attention':''}">${misses.length?`<b>Ask accounts before switching.</b> For a ${misses[0].s} t load with ${misses[0].a} t accepted at ${euro(misses[0].rate)}/t, the verified example expects ${euro(misses[0].expected)}. This rule produces ${euro(misses[0].next)}.`:changes.length?'Review the changed drafts before switching.':'All available examples and delivered orders match. This does not establish equivalence for future orders.'}</div>
+  <h3>Order comparison</h3><p>Amounts exclude VAT. Scheduled and in-transit loads are excluded.</p>
+  ${rows.map(r=>`<button class="ruleRow" data-inspect="${safe(r.id)}"><span>Order #${safe(r.id)}<b>${r.accepted} of ${r.s} t</b></span><span>Agreed<b>${euro(r.base)}</b></span><span>Proposed<b>${euro(r.next)}</b></span><span>Change<b>${signed(r.delta)}</b></span></button>`).join('')}
+  <details class="simulate"><summary>Worked examples</summary>${examples.map(x=>`<p>${x.a} of ${x.s} t at ${euro(x.rate)}/t · Expected ${euro(x.expected)} · Proposed ${euro(x.next)}</p>`).join('')}</details></section>`
+  all('[data-inspect]').forEach(b=>b.onclick=()=>{focusOrder=b.dataset.inspect;navigate('orders')})
+ }
+ $('#proposal').onchange=render;$('#ruleCustomer').onchange=render;render()
 }
 

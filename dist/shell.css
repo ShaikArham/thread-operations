@@ -120,3 +120,14 @@ header .sections a[data-route=data]{margin-top:auto;border-top:1px solid #335452
 #inspector{padding:15px}.compare{gap:6px}.compare>div{font-size:11px}.reviewPage select,.reviewPage input{font-size:16px}
 }
 
+
+.rulesPage .lookup label{display:grid;gap:6px;min-width:0;font:700 13px Manrope}
+.rulesPage select{font-size:16px;max-width:100%;min-width:0}
+.ruleStats,.ruleRow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:13px;width:100%;text-align:left;color:#536764}
+.ruleStats b,.ruleRow b{display:block;color:#093e38;font:800 21px Manrope}
+.ruleRow b{font-size:16px}
+.ruleRow{padding:16px;margin:9px 0}
+.ruleAdvice{background:#e2f5e9;padding:18px;border-radius:12px;margin:24px 0}
+.ruleAdvice.attention{background:#fff1dc;color:#733d09}
+@media(max-width:640px){.ruleStats,.ruleRow{grid-template-columns:1fr 1fr}.rulesPage .lookup label{width:100%}}
+
