@@ -27,17 +27,27 @@ const Ask=(()=>{
   const row=s.rows.find(r=>r.id===id)
   if(ids.length&&!row)return 'Unknown job in this workspace. Try '+s.rows[0].id+'.'
   if(ids.length)context.id=id
+  const negative=q.match(/\b(?:not|aren't|isn't)\s+(blocked|ready|approved)\b/i)
+  if(negative&&!ids.length){
+   const omit={blocked:'Blocked',ready:'Ready',approved:m.done}[negative[1].toLowerCase()]
+   const matches=checks.filter(c=>c.status!==omit)
+   return matches.length+' of '+checks.length+' · '+matches.map(c=>c.id+' '+c.status).join(', ')
+  }
+  if(/\b(not|except|excluding|without|never)\b/i.test(q))return 'Please ask about one positive condition.'
   const type=classify(q)
   if(type==='docs')return Inbox.digest()
   if(type==='delay'){
    const job=row||s.rows.find(r=>!checks.find(c=>c.id===r.id).issues.length)||s.rows[0]
-   const hours=q.match(/(-?\d+(?:\.\d+)?)\s*(?:h|hours?)/i)
-   const delay=hours?Number(hours[1]):Scenario.defaults.delay
+   const duration=q.toLowerCase().replace(/\b[a-z]+\d+\b/g,'').replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen)\b/g,w=>String('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen'.split(' ').indexOf(w)))
+   const hours=duration.match(/(-?\d+(?:\.\d+)?)\s*(?:h|hrs?|hours?)\b/)
+   if(!hours||duration.match(/\d+/g)?.length!==1||/min|day|half|quarter|second|fraction|[.,]\d/.test(duration))return 'Specify one delay in whole hours, for example 2 hours. Partial hours are unsupported.'
+   const delay=Number(hours[1])
    if(!Number.isInteger(delay)||delay<0||delay>14)return 'Choose a whole number of hours from 0 to 14.'
    const f=Scenario.forecast(s,job.id,{...Scenario.defaults,delay})
    context.id=job.id
    return job.id+' · '+delay+'h delay. Estimated cash reduction by day 7 is '+euro((f.base.closing-f.delayed.closing)*100)+'. Simulation defaults, €120 per late hour, €1,500 per eligible job. Open Simulate delay to adjust.'
   }
+  if(type==='limit'&&ids.length)return 'For a single job, use Edit in Workspaces. To preview a company policy ask about the limit without a job ID.'
   if(type==='limit'){
    const [label,,unit,min,max]=m.policy
    const n=q.replace(/\b[A-Z]+\d+\b/gi,'').match(/-?\d+(?:\.\d+)?/g)

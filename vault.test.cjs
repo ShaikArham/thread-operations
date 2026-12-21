@@ -20,3 +20,15 @@ test('restored custom definition omits uploaded source documents',()=>{
  assert(!JSON.stringify(v).includes('PRIVATE'))
  assert.equal(V.restore({...v,id:1}).model.company,m.company)
 })
+test('fresh restore and repeated rollback preserve spending and activity',async()=>{
+ const S=require('./dist/scenario'),fresh=()=>O.create(O.models[0]),s=fresh(),db=V.connect(new IDBFactory())
+ S.decide(s,S.propose(s,'L101',S.defaults),'agent')
+ await db.save(s,'one')
+ const [entry]=await db.list(),r=await db.rollback(entry,fresh())
+ assert.equal(S.spent(r),300);assert.equal(r.history.length,2)
+ assert.equal(S.propose(r,'L104',S.defaults).gate,'Owner only')
+ S.decide(r,S.propose(r,'L104',S.defaults),'owner')
+ assert.equal(S.spent(V.restore(entry,r)),600)
+ r.reservations[0].fee=900
+ assert.throws(()=>V.restore(entry,r),/Conflicting/)
+})

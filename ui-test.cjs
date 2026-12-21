@@ -135,3 +135,10 @@ for(const n of [0,1,2]){
  assert(!get('#open').disabled)
 }
 console.log('All three tour decisions passed')
+click('[data-page="4"]');click('[data-sector="0"]');click('#ask')
+ask('Which jobs are not blocked?',/L101/)
+ask('Delay L101 by 15 minutes',/whole hours/)
+ask('What if L102 runs late by two hours?',/2h delay/)
+ask('What if L104 wind goes to 30?',/single job/)
+ask('Delay L101 by 1.5 hours',/whole hours/)
+console.log('Ambiguous query checks passed')

@@ -33,10 +33,16 @@ const Vault=(()=>{
   if(!s.rows.length||s.rows.some((r,i)=>r.id!==model.prefix+(101+i)))throw Error('Invalid records.')
   s.selected=s.rows[0].id
   s.approved=[]
-  if(current)s.reservations=current.reservations||[]
+  // One recovery per job. Never forget a reservation during rollback.
+  const commitments=new Map()
+  for(const item of [...(s.reservations||[]),...(current?.reservations||[])]){
+   if(commitments.has(item.id)&&JSON.stringify(commitments.get(item.id))!==JSON.stringify(item))throw Error('Conflicting reservation on '+item.id)
+   commitments.set(item.id,{...item})
+  }
+  s.reservations=[...commitments.values()]
   s.version=Math.max(Number(s.version),current?.version||0)+1
   if(!Number.isSafeInteger(s.version))throw Error('Invalid revision.')
-  s.history=[...(current?.history||s.history),{event:'restored',id:'#'+Number(entry.id),version:s.version,at:new Date().toISOString()}]
+  s.history=[...new Map([...s.history,...(current?.history||[])].map(e=>[JSON.stringify(e),e])).values(),{event:'restored',id:'#'+Number(entry.id),version:s.version,at:new Date().toISOString()}]
   o.evaluate(s)
   if(o.conflicts(s,s.limit).length)throw Error('Interview conflict.')
   return s
