@@ -102,3 +102,4 @@ main:focus{outline:none}
 }
 @media(prefers-reduced-motion:reduce){.hub button,.hub a{transition:none;transform:none!important}}
 .bill .primary{width:auto;margin:0}.draftTotal strong{white-space:nowrap}.hub .draftTotal{flex-wrap:wrap}.hub .bill{min-width:0}.hub button{overflow-wrap:normal}.summaryBand p{max-width:min(54vw,55ch)}@media(max-width:680px){.summaryBand p{max-width:100%}.summaryBand img{border-bottom-left-radius:40px}}
+dialog.cinema{width:min(470px,96vw)}.cinema video{background:#0b3232}

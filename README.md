@@ -2,13 +2,15 @@
 
 **What should a supplier bill when a customer disputes four tonnes?**
 
-[Try the interactive demo](https://thread-operations.graciouscardinal64.chatgpt.site/) · [Watch 28 seconds](https://thread-operations.graciouscardinal64.chatgpt.site/thread.mp4) · [Read the case study](CASE-STUDY.md)
+[Open the delivery desk](https://thread-operations.graciouscardinal64.chatgpt.site/) · [Watch 28 seconds](https://thread-operations.graciouscardinal64.chatgpt.site/thread.mp4) · [Read the case study](CASE-STUDY.md)
 
 ![A Ferrybank Aggregates tipper truck](dist/yard.svg)
 
 Ferrybank’s old invoices all match the signed weight. They also match the accepted weight. The first disputed delivery forces accounts to ask which rule the customer actually agreed to.
 
-Follow **order 103**. Enter an estimate, check the contract and approve the draft. Then change the delivery or introduce overlapping agreements. The approval disappears until the evidence supports a fresh decision.
+The delivery desk opens on **order 103**. Review the agreement, change accepted weight and approve a draft. Dispatch shares the same ledger. Scrolling reveals operations, the builder profile and a share control that sends only the application URL.
+
+The optional walkthrough uses an isolated copy of the order. Enter an estimate, check the contract and approve the draft. Then change the delivery or introduce overlapping agreements. The approval disappears until the evidence supports a fresh decision.
 
 ## What to inspect
 
@@ -37,7 +39,7 @@ Open http://localhost:3000/. To test before each push in your clone, run `git co
 
 Independent portfolio project developed with AI assistance. All examples are fictional. The browser matches a small vocabulary of contract clauses to explicit calculations and refuses unsupported language. The main demo is temporary. Some separate lab tools support opt-in snapshots on this device. Use synthetic data only. No real invoice, payment or access change is issued.
 
-Bundled dependencies include Manrope, PDF.js and fflate with licences in dist. English narration was generated locally with [Piper Alba](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/alba/medium), using the [University of Edinburgh speech dataset](https://datashare.ed.ac.uk/handle/10283/3270) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The film combines application captures with explanatory graphics and captions.
+Bundled dependencies include Manrope, PDF.js and fflate with licences in dist. English narration was generated locally with [Piper Alba](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/alba/medium), using the [University of Edinburgh speech dataset](https://datashare.ed.ac.uk/handle/10283/3270) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The film combines application captures with original motion graphics, a synthesized score and optional English captions.
 
 ## Browser checks
 

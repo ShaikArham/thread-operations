@@ -44,7 +44,7 @@ function classic(step=0){
 }
 
 function watchFilm(){
-  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, 28-second narrated walkthrough" src="thread.mp4"></video><details class="transcript"><summary>English transcript</summary><p>A supplier delivers 20 tonnes. The customer disputes four. What should accounts bill? At €80 a tonne, the full load costs €1,600. Thread puts the choice in front of accounts. The customer pays for half the disputed amount. That makes 18 billable tonnes. The draft is €1,440. That’s €160 less. Try Thread. Change the delivery yourself.</p></details>')
+  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, 28-second narrated walkthrough" src="thread.mp4"><track kind="captions" src="thread.vtt" srclang="en" label="English"></video><details class="transcript"><summary>English transcript</summary><p>Twenty tonnes delivered. Only sixteen accepted. What goes on the invoice? Thread checks the delivery against the agreement. Here, the customer pays for half the disputed load. That makes eighteen billable tonnes. A hundred and sixty euros less, before anyone signs off.</p><p>Fictional example · €1,600 full load · €1,440 draft · €160 difference.</p></details>')
   dialog.classList.add('cinema')
   dialog.addEventListener('close',()=>{dialog.classList.remove('cinema');$('#modal').replaceChildren()},{once:true})
  }
