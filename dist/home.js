@@ -287,7 +287,7 @@ function reflectScreen(route){
  document.title='Thread · '+(main.querySelector('h1')?.textContent||route)
 }
 function navigate(route,write=true){
- TeamRoom.stop()
+ if(typeof TeamRoom!=='undefined')TeamRoom.stop()
  if(dialog.open)dialog.close()
  if(write&&location.hash.slice(1)!==route&&['http:','https:'].includes(location.protocol))history.pushState(null,'',route?'#'+route:location.pathname+location.search)
  toggleRail(false)
@@ -306,7 +306,7 @@ function navigate(route,write=true){
   go(n)
   if(n===5&&!Inbox.hasFiles())Inbox.loadExample()
  }else{
-  const views=new Map([['shared',TeamRoom.view],['',overview],['rules',rulePage],['orders',reviewPage],['data',transferPage],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
+  const views=new Map([['shared',()=>typeof TeamRoom==='undefined'?overview():TeamRoom.view()],['',overview],['rules',rulePage],['orders',reviewPage],['data',transferPage],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
   ;(views.get(route)||overview)()
  }
  }finally{routeInProgress=false}

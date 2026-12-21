@@ -26,3 +26,4 @@
 .rmEvent{border-top:1px solid #e1ece6;padding:14px 0;overflow-wrap:anywhere}
 #roomInfo{min-height:24px;color:#88501e;font-size:14px}
 @media(max-width:800px){.rmSplit,.rmSplit.ledger{grid-template-columns:minmax(0,1fr)}#room .rmList{max-height:238px}#room .rmActions button{padding:9px 10px}#room{margin:12px auto}}
+.sections a[data-route=shared]{--glyph:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.8%27%3E%3Cpath d=%27M6 17a4 4 0 0 1-1-8 7 7 0 0 1 14 1 4 4 0 0 1-1 7Z M9 13l2 2 4-5%27/%3E%3C/svg%3E")}

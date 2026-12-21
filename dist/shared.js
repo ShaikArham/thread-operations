@@ -1,6 +1,7 @@
 const TeamRoom=(()=>{
- let room,tab,selected,timer,generation=0,busy,dirty,stale
- const stop=()=>{clearInterval(timer);generation++;room=null}
+ let polling,footer,room,tab,selected,timer,generation=0,busy,dirty,stale
+ const stop=()=>{clearInterval(timer);generation++;room=null;polling=false
+ if(footer){$('#source').textContent=footer;footer=null}}
  const btn=(key,label,style='')=>`<button type="button" class="${style}" data-room="${key}">${label}</button>`
  const time=t=>new Date(t).toLocaleString('en-IE',{dateStyle:'short',timeStyle:'short'})
  const role=()=>room.people.find(m=>m.id===room.me).role
@@ -18,21 +19,24 @@ const TeamRoom=(()=>{
   dialog.addEventListener('close',()=>$('#roomCode')?.remove(),{once:true})
  }
  async function sync(body,poll=false){
+  if(!poll&&polling){generation++;busy=polling=false}
   if(busy||poll&&(!room||stale||document.hidden||dialog.open))return
   const token=generation
   busy=true
+  polling=poll
+  if(!poll)$('#room').inert=true
   try{
    const res=await fetch('/api/workspace'+(poll?'?rev='+room.rev:''),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,rev:room?.rev})}:{cache:'no-store'})
    const data=await res.json()
    if(token!==generation)return
-   if(res.status===401&&!body){const lost=!!room;room=null;draw();if(lost)info(data.error);return}
+   if(res.status===401&&!body){if(dialog.open&&$('#roomCode'))dialog.close();const lost=!!room;room=null;draw();if(lost)info(data.error);return}
    if(!res.ok){
     if(res.status===409)stale=true
     info(data.error||'Unable to save. Refresh and check your order.')
     return
    }
    if(poll&&!data.book){if(!dirty&&!stale)info('');return}
-   if(poll&&(dirty||$('#room')?.querySelector('input:focus,select:focus'))){stale=true;info('New changes available. Copy any unsaved text, then refresh.');return}
+   if(poll&&(dialog.open||dirty||$('#room')?.querySelector('input:focus,select:focus'))){stale=true;info('New changes available. Copy any unsaved text, then refresh.');return}
    room=data.book?data:null
    if(body?.action==='book'){selected=room.book.orders.at(-1).id;tab='Orders'}
    if(!room)tab='Orders'
@@ -40,7 +44,7 @@ const TeamRoom=(()=>{
    if(data.invite){showCode(data.invite,body.role);delete data.invite}
    else if(body&&room)info('Saved · revision '+room.rev)
   }catch{if(token===generation)info('Connection interrupted. Refresh to check the latest saved version.')}
-  finally{if(token===generation)busy=false}
+  finally{if(token===generation){busy=polling=false;$('#room').inert=false}}
  }
  function start(){
   return `<div class="rmSplit"><article><img src="art-truck.svg" alt=""><h2>Run a delivery together</h2><p>Start with four fictional orders. Send a draft to Accounts, review the agreement on another device and see the decision here.</p>${btn('create','Create workspace','solid')}<p>Saved separately from the local demo. Keep your browser cookie and generate a recovery code in People.</p></article>
@@ -88,6 +92,8 @@ const TeamRoom=(()=>{
  }
  function view(){
   page=-1
+  footer=$('#source').textContent
+  $('#source').textContent='Shared records saved on the server · Fictional data only'
   busy=dirty=stale=false;selected=null;tab='Orders'
   main.innerHTML=`<section id="room"><div class="rmLine"><div><small>Shared workspace · Fictional data only</small><h1>Team room</h1></div>${btn('refresh','↻ Refresh')}</div><div role="status" id="roomInfo">Connecting…</div><div id="roomBody"></div></section>`
   const root=$('#room')
@@ -101,7 +107,8 @@ const TeamRoom=(()=>{
   }
   root.onclick=e=>{
    const el=e.target.closest('[data-room]')
-   if(!el||busy)return
+   if(!el||busy&&!polling)return
+   if(polling){generation++;busy=polling=false}
    const [action,arg]=el.dataset.room.split('/')
    if(['refresh','tab','open'].includes(action)){
     if(dirty&&!confirm('Discard unsaved input?'))return

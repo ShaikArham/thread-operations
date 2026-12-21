@@ -48,6 +48,7 @@ test('concurrent writes are serialized, viewer cannot edit, isolated tenants',as
  await b('note',{id:'103',rev:3,note:'No'},403)
  const attempts=await Promise.allSettled([14,15].map(value=>a('correct',{rev:3,id:'103',value})))
  assert.equal(attempts.filter(r=>r.status==='fulfilled').length,1)
+ assert.equal(attempts.find(r=>r.status==='rejected').reason.actual,409)
  assert.equal((await b()).rev,4)
  assert.equal((await x()).rev,1)
  assert.equal((await x()).book.orders[2].a,16)
@@ -64,3 +65,25 @@ test('booking, dispatch, delivery and full invoice hold',async()=>{
  await a('submit',{rev:5,id},422)
 })
 
+test('owner recovery invalidates old codes and sessions, including deletion rights',async()=>{
+ const client=setup(),a=client(),b=client(),c=client()
+ await a('create',{},201)
+ const old=await a('invite',{rev:1,role:'Owner'})
+ const current=await a('invite',{rev:2,role:'Owner'})
+ await b('join',{invite:old.invite},401)
+ const fresh=await b('join',{invite:current.invite})
+ assert.equal(fresh.people.length,1)
+ await a('delete',{rev:4},401)
+ const {invite}=await b('invite',{rev:4,role:'Dispatch'})
+ await c('join',{invite})
+ await c('delete',{rev:6},403)
+ await c('logout',{rev:6})
+ await c(null,{},401)
+ await b('delete',{rev:7})
+})
+test('untrusted origins and oversized requests fail before storage access',async()=>{
+ for(const [from,size,code] of [['https://other.invalid',1,403],[origin,5000,413]]){
+  const res=await api(new Request(origin+'/api/workspace',{method:'POST',headers:{origin:from,'Content-Type':'application/json'},body:JSON.stringify({action:'create',extra:'x'.repeat(size)})}))
+  assert.equal(res.status,code)
+ }
+})
