@@ -51,16 +51,99 @@ function watchFilm(){
 
 function landing(){
  page=-1
- $('#source').textContent='Fictional records · Runs in your browser'
- main.innerHTML=`<section class="landing"><div><div class="overline">Interactive case study</div>
- <h1>One delivery.<br><em>What should<br>we bill?</em></h1>
- <p>A customer disputes four tonnes of a delivery. Thread helps you find the missing billing rule and check the invoice before approval.</p>
- <div class="buttons"><button class="primary" id="startDemo">Try the demo →</button><button id="reel">▷ &nbsp; Watch 28s</button></div></div>
- <div class="delivery"><div class="slip"><b>Ferrybank Aggregates</b><span>Order 103</span></div>
- <img src="yard.svg" alt="A loaded tipper truck on the way to Canal Civil" width="640" height="410">
- <div class="stats"><div>Delivered<b>20 t</b></div><div>Disputed<b>4 t</b></div><div>Per tonne<b>€80</b></div></div></section>`
+ $('#source').textContent='Synthetic data · No invoices sent'
+ const projects=[
+ ['SYNES','Workflow monitoring and governance','https://shaikarham.github.io/synes-preview/'],
+ ['Customer Lens','Customer segmentation with RFM','https://shaikarham.github.io/customer-segmentation-rfm/site/'],
+ ['OpsResolve','Incident triage and SLA tracking','https://shaikarham.github.io/opsresolve-ai/'],
+ ['LedgerPoint','Finance operations and reconciliation','https://github.com/ShaikArham/ledgerpoint-finance-operations'],
+ ['MAC','Distribution systems architecture','https://shaikarham.github.io/MAC/'],
+ ['Portfolio','Analytics and business systems','https://arham-bi.vercel.app/']]
+ const tools=[['company','Dispatch','Bookings, dockets and order history'],['team','Team access','Dispatcher permissions and handovers'],['import','Data import','Match columns and resolve duplicates'],['documents','Documents','Trace sample invoices to source files'],['discovery','Billing rules','Compare terms with historical orders'],['benchmark','Quality checks','Replay 2,000 synthetic orders']]
+ main.innerHTML=`<div class="hub">
+ <section class="summaryBand"><div><div class="overline">Ferrybank Aggregates</div><h1>Delivery desk</h1><p>Match delivery dockets to customer agreements before billing.</p>
+ <div class="quick"><button id="reel">▶ &nbsp; Thread in 28s</button><button data-section="modules">Operations ↓</button><button data-section="about">About ↓</button></div></div>
+ <img src="yard.svg" alt="" width="640" height="410"></section>
+ <div class="sheetTitle"><h2>Today’s orders</h2><span>Synthetic data · Session only</span></div>
+ <div id="queue"></div>
+ <section class="lower" id="modules"><h2>Operations</h2><p>Dispatch and team access share this desk. Imports open a separate ledger after confirmation. The other tools use independent samples.</p>
+ <div class="apps">${tools.map(([path,title,sub])=>`<button data-open="${path}"><strong>${title} ↗</strong>${sub}</button>`).join('')}</div>
+ <div class="quick"><button id="startDemo">Order 103 walkthrough</button><button data-open="lab">All tools ↗</button></div></section>
+ <section class="lower bio" id="about"><div><div class="overline">About Thread</div><h2>Which tonnes count?</h2></div>
+ <div><p>A signed docket says what arrived. It rarely tells accounts what to charge when a customer disputes part of the load. Thread checks the dated agreement against worked examples, shows the calculation and leaves approval with a person.</p><p>Ferrybank and its records are fictional. This independent application runs in your browser. A shared link opens a fresh desk without your changes or files.</p><div class="quick"><button id="shareDesk">Share Thread ↗</button><a href="thread.mp4" download="Thread.mp4">Download film ↓</a></div><output id="shareNote"></output></div></section>
+ <section class="lower bio" id="builder"><div><div class="overline">About the builder</div><h2>Shaik Arham Saquib</h2><a href="https://github.com/ShaikArham" target="_blank" rel="noopener">GitHub ↗</a></div>
+ <div><p>I’m based in Dublin and hold an MSc in Computing (Data Analytics) from DCU. My work at Hitachi Digital Services involved SQL, Oracle reporting and investigating problems in business systems.</p><p>I built Thread around a question I care about. When the numbers disagree, can the person making the decision see exactly why?</p></div></section>
+ <div class="apps">${projects.map(([name,sub,url])=>`<a href="${url}" target="_blank" rel="noopener"><strong>${name} ↗</strong>${sub}</a>`).join('')}</div></div>`
  $('#startDemo').onclick=()=>{trial=newTrial();navigate('demo')}
  $('#reel').onclick=watchFilm
+ all('[data-open]').forEach(b=>b.onclick=()=>navigate(b.dataset.open))
+ all('[data-section]').forEach(b=>b.onclick=()=>$('#'+b.dataset.section).scrollIntoView())
+ $('#shareDesk').onclick=async()=>{
+  const url=location.origin+location.pathname,note=$('#shareNote')
+  try{
+   if(navigator.share)await navigator.share({title:'Thread · Delivery desk',url})
+   else{await navigator.clipboard.writeText(url);note.textContent='Link copied'}
+  }catch(e){if(e.name!=='AbortError')note.textContent=url}
+ }
+ renderQueue()
+}
+function renderQueue(keepSlider=false){
+ const c=firm,rev=c.revision,t=Company.totals(c),q=$('#queue')
+ if(c.mapping){
+  q.innerHTML=`<p>Imported ledger · ${c.orders.length} orders · ${t.held} awaiting review</p><button class="primary">Open imported orders →</button>`
+  q.querySelector('button').onclick=()=>navigate('company')
+  return
+ }
+ const r=c.orders.find(x=>x.id===focusOrder)||c.orders[0],name=o=>safe(c.customers.find(x=>x.id===o.customer).name)
+ const proof=Contracts.run(r,'clean'),doc=proof.evidence[0],delivered=r.stage==='Delivered',same=r.policy===proof.policy
+ const hold=proof.policy===2&&r.a<r.s,approved=r.approved&&same
+ const bill=proof.policy===3?(r.s+r.a)/2:r.a
+ const status=o=>o.approved?'Approved':o.stage!=='Delivered'?o.stage:o.a<o.s?'Disputed':'To review'
+ const prior=q.querySelector("#quantity"),drag=keepSlider&&prior&&q.querySelector("[aria-pressed=true]").dataset.load===r.id
+ const content=`<div class="board"><div class="loads">${c.orders.map(o=>`<button data-load="${o.id}" aria-pressed="${o===r}"><span>#${o.id} &nbsp; · &nbsp; ${o.s} t</span><strong>${name(o)}</strong><small class="${status(o)==='Disputed'?'warn':''}">${status(o)}</small></button>`).join('')}
+ <button class="manage">Dispatch board ↗</button></div>
+ <article class="bill"><div class="billHead"><h3>${name(r)}</h3><span>#${r.id} · ${r.ref} · ${euro(r.rate)}/t</span></div>
+ ${!delivered?`<p>${r.truck} · ${hour(r.slot)} · ${r.stage}. Delivery confirmation is required before billing.</p><button class="primary" id="advanceLoad">${r.stage==='Scheduled'?'Dispatch truck':'Confirm full delivery'}</button>`:
+ `<div class="lineQty"><label for="quantity">Accepted <b>${r.a} of ${r.s} t</b></label><span>${r.s-r.a} t disputed</span></div>
+ <input id="quantity" type="range" min="0" max="${r.s}" value="${r.a}">
+ ${proof.ok?`<details class="clause"><summary>${doc.id} · ${doc.text}</summary><p>${proof.date} · ${proof.checks.length} examples passed · Valid from ${doc.from} until ${doc.until} (exclusive).</p></details>
+ ${r.approved&&!same?'<p>Manual terms approved on the dispatch board. Approval here replaces that decision.</p>':''}
+ <div class="sum"><div><small>${hold?'On hold':approved?'Approved draft':'Draft · ex VAT'}</small><strong>${hold?'Review needed':euro(proof.amount)}</strong></div>
+ ${hold?'Full invoice paused':approved?'✓ Approved':`<button class="primary" id="approveLoad">Approve draft</button>`}</div>
+ ${hold?'':`<small>${r.a} t accepted${proof.policy===3?' + '+(r.s-r.a)/2+' t from dispute':''} = ${bill} t billable · ${euro(r.s*r.rate-proof.amount)} below full load</small>`}`:safe(proof.reason)}`}
+ <div id="deskAlert" role="status"></div></article></div>
+ <div class="totals"><span>Order value <b>${euro(t.exposure)}</b></span><span>Unapproved <b>${t.held}</b></span><span>Approved <b>${euro(t.ready)}</b></span></div>`
+ if(drag){
+  const fresh=document.createElement('div')
+  fresh.innerHTML=content
+  for(const key of ['.loads','.lineQty','.totals'])q.querySelector(key).replaceWith(fresh.querySelector(key))
+  while(prior.nextSibling)prior.nextSibling.remove()
+  prior.after(...Array.from(fresh.querySelector('.bill').childNodes).slice(Array.from(fresh.querySelector('.bill').childNodes).indexOf(fresh.querySelector('input'))+1))
+ }else q.innerHTML=content
+ all('[data-load]').forEach(b=>b.onclick=()=>{focusOrder=b.dataset.load;renderQueue();$('.loads [aria-pressed=true]').focus({preventScroll:true})})
+ $('.manage').onclick=()=>navigate('company')
+ function update(action,value){
+  try{
+   if((action==='dispatch'||action==='receive')&&!Team.can(roster,'dispatch'))throw Error('Dispatch access required')
+   Company.change(c,r.id,action,value,rev)
+   c.events.at(-1).actor=['dispatch','receive'].includes(action)?roster.actor:'Reviewer'
+   renderQueue(action==="correct")
+  }catch(e){$('#deskAlert').textContent=e.message}
+ }
+ if($('#advanceLoad'))$('#advanceLoad').onclick=()=>update(r.stage==='Scheduled'?'dispatch':'receive')
+ if($('#quantity'))$('#quantity').oninput=e=>{
+  const input=e.target,v=Number(input.value)
+  if(v===r.a)return
+  update('correct',v)
+
+ }
+ if($('#approveLoad'))$('#approveLoad').onclick=()=>{
+  if(c.revision!==rev||c!==firm||!proof.ok||hold)return
+  if(!same)Company.change(c,r.id,'policy',proof.policy,rev)
+  Contracts.approve({order:r,book:c,issue:'clean',evidence:proof},c.revision)
+  Object.assign(c.events.at(-1),{actor:'Reviewer',agreement:doc.id,checks:proof.checks})
+  renderQueue()
+ }
 }
 function gallery(){
  page=-2
