@@ -257,6 +257,10 @@ function discoveryView(){
 sector=0
 start(location.hash==='#discovery'?Discovery.fixture():sample,0)
 $('.brand').onclick=home
+all('.sections a').forEach(a=>a.onclick=e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+ e.preventDefault();navigate(a.dataset.route)
+})
 $('#labMenu').onclick=()=>navigate('lab')
 $('#how').onclick=()=>{modal('<h2>How Thread works</h2><p>Select an order to check its docket. Changing the accepted weight clears any approval. Compare what past invoices tell you with what the customer agreed. Test a change before approving a draft.</p><p>No invoice is sent. The engineering lab holds the other experiments.</p><button class="primary" id="howStart">Order walkthrough →</button>');$('#howStart').onclick=()=>{trial=newTrial();navigate('demo')}}
 window.addEventListener('popstate',()=>navigate(location.hash.slice(1),false))

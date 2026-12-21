@@ -52,6 +52,17 @@ function watchFilm(){
 function landing(){
  page=-1
  $('#source').textContent='Synthetic data · No invoices sent'
+ main.innerHTML=`<div class="hub">
+ <div class="deskHeading"><div><div class="overline">Ferrybank Aggregates</div><h1>Delivery desk</h1></div>
+ <div class="quick"><button id="reel">Play film</button><button id="startDemo">Order walkthrough</button></div></div>
+ <div id="queue"></div></div>`
+ $('#startDemo').onclick=()=>{trial=newTrial();navigate('demo')}
+ $('#reel').onclick=watchFilm
+ renderQueue()
+}
+function aboutPage(){
+ page=-1
+ $('#source').textContent='Synthetic data · Runs in your browser'
  const projects=[
  ['SYNES','Workflow monitoring and governance','https://shaikarham.github.io/synes-preview/'],
  ['Customer Lens','Customer segmentation with RFM','https://shaikarham.github.io/customer-segmentation-rfm/site/'],
@@ -59,25 +70,13 @@ function landing(){
  ['LedgerPoint','Finance operations and reconciliation','https://github.com/ShaikArham/ledgerpoint-finance-operations'],
  ['MAC','Distribution systems architecture','https://shaikarham.github.io/MAC/'],
  ['Portfolio','Analytics and business systems','https://arham-bi.vercel.app/']]
- const tools=[['company','Dispatch','Bookings, dockets and order history'],['team','Team access','Dispatcher permissions and handovers'],['import','Data import','Match columns and resolve duplicates'],['documents','Documents','Trace sample invoices to source files'],['discovery','Billing rules','Compare terms with historical orders'],['benchmark','Quality checks','Replay 2,000 synthetic orders']]
- main.innerHTML=`<div class="hub">
- <section class="summaryBand"><div><div class="overline">Ferrybank Aggregates</div><h1>Delivery desk</h1><p>Match delivery dockets to customer agreements before billing.</p>
- <div class="quick"><button id="reel">▶︎ &nbsp; Thread in 28s</button><button data-section="modules">Operations ↓</button><button data-section="about">About ↓</button></div></div>
- <img src="yard.svg" alt="" width="640" height="410"></section>
- <div class="sheetTitle"><h2>Today’s orders</h2><span>Synthetic data · Session only</span></div>
- <div id="queue"></div>
- <section class="lower" id="modules"><h2>Operations</h2><p>Dispatch and team access share this desk. Imports open a separate ledger after confirmation. The other tools use independent samples.</p>
- <div class="apps">${tools.map(([path,title,sub])=>`<button data-open="${path}"><strong>${title} ↗</strong>${sub}</button>`).join('')}</div>
- <div class="quick"><button id="startDemo">Order 103 walkthrough</button><button data-open="lab">All tools ↗</button></div></section>
- <section class="lower bio" id="about"><div><div class="overline">About Thread</div><h2>Which tonnes count?</h2></div>
+ main.innerHTML=`<div class="hub profilePage"><div class="summaryBand"><div><h1>About Thread</h1><p>From a delivery docket to a reviewed invoice.</p><div class="quick"><button id="reel">Play film</button></div></div><img src="yard.svg" alt=""></div>
+ <section class="lower bio" id="about"><div><div class="overline">The problem</div><h2>Which tonnes count?</h2></div>
  <div><p>A signed docket says what arrived. It rarely tells accounts what to charge when a customer disputes part of the load. Thread checks the dated agreement against worked examples, shows the calculation and leaves approval with a person.</p><p>Ferrybank and its records are fictional. This independent application runs in your browser. A shared link opens a fresh desk without your changes or files.</p><div class="quick"><button id="shareDesk">Share Thread ↗</button><a href="thread.mp4" download="Thread.mp4">Download film ↓</a></div><output id="shareNote"></output></div></section>
  <section class="lower bio" id="builder"><div><div class="overline">About the builder</div><h2>Shaik Arham Saquib</h2><a href="https://github.com/ShaikArham" target="_blank" rel="noopener">GitHub ↗</a></div>
  <div><p>I’m based in Dublin and hold an MSc in Computing (Data Analytics) from DCU. My work at Hitachi Digital Services involved SQL, Oracle reporting and investigating problems in business systems.</p><p>I built Thread around a question I care about. When the numbers disagree, can the person making the decision see exactly why?</p></div></section>
  <div class="apps">${projects.map(([name,sub,url])=>`<a href="${url}" target="_blank" rel="noopener"><strong>${name} ↗</strong>${sub}</a>`).join('')}</div></div>`
- $('#startDemo').onclick=()=>{trial=newTrial();navigate('demo')}
  $('#reel').onclick=watchFilm
- all('[data-open]').forEach(b=>b.onclick=()=>navigate(b.dataset.open))
- all('[data-section]').forEach(b=>b.onclick=()=>$('#'+b.dataset.section).scrollIntoView())
  $('#shareDesk').onclick=async()=>{
   const url=location.origin+location.pathname,note=$('#shareNote')
   try{
@@ -85,7 +84,20 @@ function landing(){
    else{await navigator.clipboard.writeText(url);note.textContent='Link copied'}
   }catch(e){if(e.name!=='AbortError')note.textContent=url}
  }
- renderQueue()
+}
+function activityPage(){
+ page=-1
+ $('#source').textContent='Session history · Synthetic records'
+ main.innerHTML=`<div class="hub"><div class="deskHeading"><div><div class="overline">Ferrybank Aggregates</div><h1>Activity</h1></div><button id="evidenceDownload">Export ledger</button></div>
+ <label>Order <select id="filterOrder"><option value="">All orders</option>${firm.orders.map(o=>`<option value="${safe(o.id)}">#${safe(o.id)}</option>`).join('')}</select></label>
+ <div id="changes" aria-live="polite"></div></div>`
+ const filter=$('#filterOrder')
+ function refresh(){
+  const events=firm.events.filter(e=>!filter.value||e.id===filter.value||e.ids?.includes(filter.value)).reverse()
+  $('#changes').innerHTML=events.map(e=>`<div class="changeRow"><div><small>Change ${e.revision} · ${safe(e.actor||e.role||'Operations')}</small><strong>${safe(e.action)} · ${safe(e.id||e.ids?.join(', ')||'Ledger')}</strong></div><div>${e.before?e.before.a+' → '+e.after.a+' t':''} ${safe(e.agreement||'')}<strong>${e.total?euro(e.total.ready)+' approved':''}</strong></div></div>`).join('')||'<p>No changes yet. Corrections, dispatches and approvals appear here.</p>'
+ }
+ filter.onchange=refresh;refresh()
+ $('#evidenceDownload').onclick=()=>download('thread-ledger.json',{simulation:true,units:'EUR cents',...firm})
 }
 function renderQueue(keepSlider=false){
  const c=firm,rev=c.revision,t=Company.totals(c),q=$('#queue')
@@ -101,7 +113,7 @@ function renderQueue(keepSlider=false){
  const status=o=>o.approved?'Approved':o.stage!=='Delivered'?o.stage:o.a<o.s?'Disputed':'To review'
  const prior=q.querySelector("#quantity"),drag=keepSlider&&prior&&q.querySelector("[aria-pressed=true]").dataset.load===r.id
  const content=`<div class="board"><div class="loads">${c.orders.map(o=>`<button data-load="${o.id}" aria-pressed="${o===r}"><span>#${o.id} &nbsp; · &nbsp; ${o.s} t</span><strong>${name(o)}</strong><small class="${status(o)==='Disputed'?'warn':''}">${status(o)}</small></button>`).join('')}
- <button class="manage">Dispatch board ↗</button></div>
+ <button class="manage">Manage dispatch</button></div>
  <article class="bill"><div class="billHead"><h3>${name(r)}</h3><span>#${r.id} · ${r.ref} · ${euro(r.rate)}/t</span></div>
  ${!delivered?`<p>${r.truck} · ${hour(r.slot)} · ${r.stage}. Delivery confirmation is required before billing.</p><button class="primary" id="advanceLoad">${r.stage==='Scheduled'?'Dispatch truck':'Confirm full delivery'}</button>`:
  `<div class="lineQty"><label for="quantity">Accepted <b>${r.a} of ${r.s} t</b></label><span>${r.s-r.a} t disputed</span></div>
@@ -163,8 +175,8 @@ function gallery(){
  ['recordsLink','records','Records','Inspect the current invoice history'],
  ['verifyLink','verification','Verification','Replay the last rule studio decision'],
  ['discoverLink','discovery','Rule discovery','Explore conditional billing policies']]
- main.innerHTML=`<section class="gallery"><div class="overline">Engineering lab</div><h1>Explore the experiments</h1>
- <p>These tools are separate from the guided delivery. Use fictional records only.</p><div class="explore">${links.map(([id,path,title,sub],i)=>`<button id="${id}" data-link="${path}"><small>${String(i+1).padStart(2,'0')} ↗</small><strong>${title}</strong>${sub}</button>`).join('')}</div>
+ main.innerHTML=`<section class="gallery"><div class="overline">Workspace</div><h1>Tools</h1>
+ <p>Choose a workflow. Analysis tools use independent samples.</p><div class="explore">${links.map(([id,path,title,sub],i)=>`<button id="${id}" data-link="${path}"><small>${String(i+1).padStart(2,'0')} ↗</small><strong>${title}</strong>${sub}</button>`).join('')}</div>
  <div class="release-tools"><button id="resetLab">Reset session</button><button id="helpLab">Rule studio guide</button></div></section>`
  all('[data-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.link))
  $('#resetLab').onclick=()=>$('#reset').click()
@@ -174,6 +186,10 @@ function home(){navigate('')}
 function navigate(route,write=true){
  if(dialog.open)dialog.close()
  if(write&&location.hash.slice(1)!==route&&['http:','https:'].includes(location.protocol))history.pushState(null,'',route?'#'+route:location.pathname+location.search)
+ const current=['','company','documents','team','activity','about','import'].includes(route)?route:'lab'
+ all('.sections a').forEach(el=>el.setAttribute('aria-current',el.dataset.route===current?'page':'false'))
+ const title=$('.sections [aria-current=page]')?.textContent||'Delivery desk'
+ document.title='Thread · '+title
  const sectorIndex=ops.models.findIndex(m=>route===m.key)
  const pages=['studio','records','verification','discovery','workspaces','documents']
  const n=pages.indexOf(route)
@@ -183,7 +199,7 @@ function navigate(route,write=true){
   go(n)
   if(n===5&&!Inbox.hasFiles())Inbox.loadExample()
  }else{
-  const views=new Map([['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
+  const views=new Map([['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
   ;(views.get(route)||landing)()
  }
  if(['http:','https:'].includes(location.protocol)){window.scrollTo(0,0);if(!dialog.open)main.focus({preventScroll:true})}

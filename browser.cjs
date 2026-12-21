@@ -32,11 +32,18 @@ async function run(browser,width,height){
   await page.locator('#quantity').press('ArrowLeft')
   await text('.draftTotal',/hold/)
   await click('[data-load="103"]')
-  await click('[data-section="about"]')
+  await click('[data-route="about"]')
   assert.equal(await page.locator('.apps a').count(),6)
   await page.evaluate(()=>Object.defineProperty(navigator,'share',{value:async d=>window.shared=d}))
   await click('#shareDesk')
   assert.equal(await page.evaluate(()=>window.shared.url),url)
+  await check('about')
+  await click('[data-route="activity"]')
+  await text('#changes',/approve/)
+  await page.selectOption('#filterOrder','102')
+  await check('activity')
+  await click('[data-route=""]')
+  await text('.draftTotal',/1,480/)
   await page.reload()
   await text('.draftTotal',/1,440/)
   await click('#how');await click('.close')
@@ -65,14 +72,14 @@ async function run(browser,width,height){
   await click('#startDemo');await click('#nextStep');await click('#nextStep');await click('[data-estimate="160000"]')
   await text('.paper',/€160 lower/)
   await click('#stepBack');await click('#unsure');await text('.paper',/Full-load price/)
-  await click('#labMenu');await check('lab');await click('#proof');await click('#runBench')
+  await click('[data-route="lab"]');await check('lab');await click('#proof');await click('#runBench')
   await text('#benchResults',/120/);await check('benchmark')
-  await click('#labMenu');await click('#begin');await click('#fixSample');await click('#excludeSample');await click('#commitImport')
+  await click('[data-route="lab"]');await click('#begin');await click('#fixSample');await click('#excludeSample');await click('#commitImport')
   await page.fill('#expectedDraft','1440');await click('#ownerTerms .primary');await click('[data-act=approve]');await text('.ribbon',/1,440/)
   await click('#booking');await click('#bookForm button');await click('[data-act=dispatch]');await click('[data-act=receive]')
   await page.fill('#tonnes','16');await click('[data-act=correct]');await click('[data-act=approve]');await text('.ribbon',/2,880/)
   await check('company');await click('#people');await check('team')
-  await click('#labMenu');await click('#exploreDocs');await page.waitForSelector('[data-invoice]');await check('documents')
+  await click('[data-route="lab"]');await click('#exploreDocs');await page.waitForSelector('[data-invoice]');await check('documents')
   assert.equal(await page.locator('[data-invoice]').count(),12)
   if(width===1440||width===390){
    await page.goto(url)
@@ -81,7 +88,7 @@ async function run(browser,width,height){
    await click('.close')
   }
   for(const route of ['studio','records','verification','discovery','workspaces','simulate','ask','interview','classic']){
-   await click('#labMenu');await click('[data-link="'+route+'"]');await check(route)
+   await click('[data-route="lab"]');await click('[data-link="'+route+'"]');await check(route)
   }
  }catch(e){issues.push(e.message.slice(0,320),page.url())}
  finally{
