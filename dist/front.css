@@ -43,7 +43,7 @@ main:focus{outline:none}
 @media(max-width:560px){header .tools button{min-height:44px}.walk .stage{margin-top:16px}.walk .paper .entry{padding:9px 0}.walk p{line-height:1.45}}
 
 .hub{max-width:1120px;margin:6px auto 80px;color:#113735}
-.summaryBand,.sheetTitle,.billHead,.lineQty,.sum,.totals,.quick{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.summaryBand,.sheetTitle,.billHead,.lineQty,.draftTotal,.totals,.quick{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .summaryBand{background:#e2f1e7;border-radius:26px;overflow:hidden;padding-left:4%;position:relative}
 .summaryBand>div{z-index:1;padding:30px 0}
 .summaryBand img{width:44%;height:100%;position:absolute;right:0;object-fit:cover;mask-image:linear-gradient(90deg,transparent,#000 38%)}
@@ -69,8 +69,8 @@ main:focus{outline:none}
 #quantity{width:100%;height:32px;accent-color:#007660;cursor:pointer;margin:1px 0 8px}
 .clause{background:#f4f6f1;border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.5}
 .clause summary{cursor:pointer}
-.sum{margin:18px 0 6px}
-.sum strong{display:block;font:800 32px Manrope;letter-spacing:-.05em}
+.draftTotal{margin:18px 0 6px}
+.draftTotal strong{display:block;font:800 32px Manrope;letter-spacing:-.05em}
 .totals{border-bottom:1px solid var(--line);padding:18px 0;justify-content:space-around}
 .totals b{font-size:17px;color:#113735;margin-left:10px}
 .lower{padding-top:55px;scroll-margin-top:60px}
@@ -89,15 +89,16 @@ main:focus{outline:none}
 .loads .manage{grid-column:1/-1}
 }
 @media(max-width:680px){
-.summaryBand{padding:0 16px}.summaryBand>div{padding:20px 0;width:100%}.summaryBand img{width:33%;height:115px;top:0;mask-image:linear-gradient(90deg,transparent,#000 70%);object-position:55%}
+.summaryBand{padding:0 16px}.summaryBand>div{padding:20px 0;width:100%}.summaryBand img{width:33%;height:90px;top:0;mask-image:linear-gradient(90deg,transparent,#000 70%);object-position:55%}
 .summaryBand p{font-size:14px;max-width:100%;margin-top:18px}
 .hub h1{font-size:clamp(30px,8vw,42px)}.hub .overline{font-size:10px}
 .quick{gap:4px}.quick button,.quick a{font-size:12px;padding:10px 9px}
 .apps,.bio{grid-template-columns:1fr}.sheetTitle span{max-width:108px;text-align:right;font-size:11px}
 .loads{grid-template-columns:1fr 1fr}.loads button[data-load]{position:relative;padding:10px}
 .loads small{position:absolute;right:6px;top:7px;padding:2px 4px;font-size:10px}.loads span{font-size:11px}
-.bill{padding:16px}.billHead,.lineQty,.sum{flex-wrap:wrap;gap:4px}.billHead h3{font-size:21px}
-.lineQty,.clause{font-size:13px}.sum strong{font-size:26px}.sum button{font-size:13px;padding:12px}
+.bill{padding:16px}.billHead,.lineQty,.draftTotal{flex-wrap:wrap;gap:4px}.billHead h3{font-size:21px}
+.lineQty,.clause{font-size:13px}.draftTotal strong{font-size:26px}.draftTotal button{font-size:13px;padding:12px}
 .totals b{display:block;margin:0}.totals{font-size:12px}.bio{margin-top:30px}.lower{padding-top:30px}
 }
 @media(prefers-reduced-motion:reduce){.hub button,.hub a{transition:none;transform:none!important}}
+.bill .primary{width:auto;margin:0}.draftTotal strong{white-space:nowrap}.hub .draftTotal{flex-wrap:wrap}.hub .bill{min-width:0}.hub button{overflow-wrap:normal}.summaryBand p{max-width:min(54vw,55ch)}@media(max-width:680px){.summaryBand p{max-width:100%}.summaryBand img{border-bottom-left-radius:40px}}

@@ -62,7 +62,7 @@ function landing(){
  const tools=[['company','Dispatch','Bookings, dockets and order history'],['team','Team access','Dispatcher permissions and handovers'],['import','Data import','Match columns and resolve duplicates'],['documents','Documents','Trace sample invoices to source files'],['discovery','Billing rules','Compare terms with historical orders'],['benchmark','Quality checks','Replay 2,000 synthetic orders']]
  main.innerHTML=`<div class="hub">
  <section class="summaryBand"><div><div class="overline">Ferrybank Aggregates</div><h1>Delivery desk</h1><p>Match delivery dockets to customer agreements before billing.</p>
- <div class="quick"><button id="reel">▶ &nbsp; Thread in 28s</button><button data-section="modules">Operations ↓</button><button data-section="about">About ↓</button></div></div>
+ <div class="quick"><button id="reel">▶︎ &nbsp; Thread in 28s</button><button data-section="modules">Operations ↓</button><button data-section="about">About ↓</button></div></div>
  <img src="yard.svg" alt="" width="640" height="410"></section>
  <div class="sheetTitle"><h2>Today’s orders</h2><span>Synthetic data · Session only</span></div>
  <div id="queue"></div>
@@ -108,7 +108,7 @@ function renderQueue(keepSlider=false){
  <input id="quantity" type="range" min="0" max="${r.s}" value="${r.a}">
  ${proof.ok?`<details class="clause"><summary>${doc.id} · ${doc.text}</summary><p>${proof.date} · ${proof.checks.length} examples passed · Valid from ${doc.from} until ${doc.until} (exclusive).</p></details>
  ${r.approved&&!same?'<p>Manual terms approved on the dispatch board. Approval here replaces that decision.</p>':''}
- <div class="sum"><div><small>${hold?'On hold':approved?'Approved draft':'Draft · ex VAT'}</small><strong>${hold?'Review needed':euro(proof.amount)}</strong></div>
+ <div class="draftTotal"><div><small>${hold?'On hold':approved?'Approved draft':'Draft · ex VAT'}</small><strong>${hold?'Review needed':euro(proof.amount)}</strong></div>
  ${hold?'Full invoice paused':approved?'✓ Approved':`<button class="primary" id="approveLoad">Approve draft</button>`}</div>
  ${hold?'':`<small>${r.a} t accepted${proof.policy===3?' + '+(r.s-r.a)/2+' t from dispute':''} = ${bill} t billable · ${euro(r.s*r.rate-proof.amount)} below full load</small>`}`:safe(proof.reason)}`}
  <div id="deskAlert" role="status"></div></article></div>
