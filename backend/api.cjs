@@ -1,0 +1,174 @@
+const Company=require('../dist/company.js')
+const Contracts=require('../dist/contract.js')
+const DAY=86400000, cookie='__Host-thread'
+const key=()=>crypto.randomUUID().replaceAll('-','')
+const digest=async token=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),n=>n.toString(16).padStart(2,'0')).join('')
+function check(ok,status,message){
+ if(!ok)throw Object.assign(new Error(message),{status})
+}
+function reply(data,session,status=200){
+ const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}
+ if(session!==undefined)headers['Set-Cookie']=`${cookie}=${session}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${session?30*86400:0}`
+ return Response.json(data,{status,headers})
+}
+function view(state,me,rev){
+ const {members,invites,book,history}=state
+ const people=members.map(({id,role})=>({id,role}))
+ return {rev,me:me.id,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
+}
+function record(s,user,action,detail={},order=null){
+ s.history.unshift({at:Date.now(),by:user.id,role:user.role,action,order,...detail})
+ // Keep a bounded, atomic activity log with the ledger.
+ s.history.length=Math.min(250,s.history.length)
+}
+function change(s,me,input){
+ const b=s.book,{action,id,value}=input
+ const dispatch=['Owner','Dispatch'].includes(me.role),review=me.role==='Accounts'
+ const requireRole=ok=>check(ok,403,'Your role cannot perform this action.')
+ const valid=(ok,msg)=>check(ok,422,msg)
+ if(action==='book'){
+  requireRole(dispatch)
+  valid(b.orders.length<100,'This sample workspace holds up to 100 orders.')
+  let newId
+  try{newId=Company.book(b,input.customer,input.truck,input.slot,input.tonnes,input.rate)}
+  catch(e){valid(false,e.message)}
+  record(s,me,'Booked',{tonnes:input.tonnes,truck:input.truck,slot:input.slot},newId)
+  b.events=[]
+  return
+ }
+ const o=b.orders.find(r=>r.id===id)
+ valid(o,'Select a valid order.')
+ const note=typeof input.note==='string'?input.note.trim():''
+ valid(note.length<=180,'Keep notes under 181 characters.')
+ const submitted=!!o.submission
+ const reason=()=>valid(note,'Include a reason for the next person.')
+ if(action==='note'){
+  requireRole(dispatch||review);reason()
+ }else if(['schedule','dispatch','receive','correct'].includes(action)){
+  requireRole(dispatch)
+  valid(!submitted,'Accounts must return this draft before it can change.')
+  if(action==='correct'){
+   valid(value!==o.a,'Choose a different accepted weight.')
+   if(o.approved)reason()
+  }
+  const old=o.a,approved=o.approved
+  try{Company.change(b,id,action,value)}catch(e){valid(false,e.message)}
+  if(action==='correct')o.policy=null
+  record(s,me,action,{note,old,accepted:o.a,slot:o.slot,cleared:approved},id)
+  b.events=[]
+  return
+ }else if(action==='submit'){
+  requireRole(dispatch)
+  valid(o.stage==='Delivered'&&!submitted&&!o.approved,'Only delivered, open orders can be submitted.')
+  const p=Contracts.run(o,'clean')
+  valid(p.ok&&!(p.policy===2&&o.a<o.s),'Resolve the delivery dispute before billing.')
+  o.submission={by:me.id,amount:p.amount,policy:p.policy,agreement:p.evidence[0].id,accepted:o.a}
+ }else if(action==='approve'||action==='return'){
+  requireRole(review)
+  valid(submitted,'No submission is waiting.')
+  requireRole(o.submission.by!==me.id)
+  if(action==='return')reason()
+  else{
+   const p=Contracts.run(o,'clean')
+   valid(p.ok&&p.amount===o.submission.amount&&p.policy===o.submission.policy&&o.a===o.submission.accepted&&p.evidence[0].id===o.submission.agreement&&!(p.policy===2&&o.a<o.s),'Terms changed. Return this draft.')
+   Company.change(b,id,'policy',p.policy)
+   Contracts.approve({order:o,book:b,issue:'clean',evidence:p},b.revision)
+   b.events=[]
+  }
+  record(s,me,action,{note,...o.submission,by:me.id,submittedBy:o.submission.by},id)
+  delete o.submission
+  return
+ }else valid(false,'Unknown action.')
+ record(s,me,action,{note,amount:o.submission?.amount,agreement:o.submission?.agreement},id)
+}
+async function handle(request,db){
+ const url=new URL(request.url),post=request.method==='POST'
+ check(url.pathname==='/api/workspace',404,'Unknown endpoint.')
+ check(post||request.method==='GET',405,'Use GET or POST.')
+ const raw=request.headers.get('Cookie')?.split(/;\s*/).find(x=>x.startsWith(cookie+'='))?.slice(cookie.length+1)||''
+ let input={}
+ if(post){
+  check(request.headers.get('Origin')===url.origin&&request.headers.get('content-type')==='application/json',403,'Use the same site.')
+  check(Number(request.headers.get('content-length')||0)<4096,413,'Request too large.')
+  const body=await request.text()
+  check(body.length<4096,413,'Request too large.')
+  try{input=JSON.parse(body)}catch{check(false,400,'Invalid JSON.')}
+  check(input&&typeof input.action==='string',400,'Action required.')
+ }
+ const {action}=input,now=Date.now()
+ const id=action==='create'?key():action==='join'?String(input.invite||'').split('.')[0]:raw.split('.')[0]
+ if(!/^[a-f0-9]{32}$/.test(id)){
+  if(action==='logout')return reply({},'')
+  check(false,401,'No active workspace.')
+ }
+ const secret=key(),session=id+'.'+secret
+ const hash=await digest(secret)
+ if(action==='create'){
+  check(!raw,409,'Leave the current workspace first.')
+  const me={id:'M1',role:'Owner',hash}
+  const s={book:Company.create(),members:[me],invites:[],history:[],serial:1}
+  record(s,me,'Workspace created')
+  await db.prepare('INSERT INTO thread_spaces(id,revision,state,updated) VALUES(?,1,?,?)').bind(id,JSON.stringify(s),now).run()
+  return reply(view(s,me,1),session,201)
+ }
+ const row=await db.prepare('SELECT revision,state FROM thread_spaces WHERE id=?').bind(id).first()
+ if(!row)return reply({error:'Workspace unavailable.'},action==='join'?undefined:'',401)
+ const rev=row.revision,s=JSON.parse(row.state),auth=await digest(raw.split('.')[1]||'')
+ let me=s.members.find(x=>x.hash===auth)
+ if(action==='join'){
+  check(!raw,409,'Use another browser profile or leave your current workspace first.')
+  const token=await digest(String(input.invite))
+  const invite=s.invites.find(i=>i.hash===token&&i.until>now)
+  check(invite,401,'Invitation invalid or expired.')
+  s.invites=s.invites.filter(i=>i!==invite)
+  me={id:'M'+(++s.serial),role:invite.role,hash}
+  if(invite.role==='Owner')s.members=s.members.filter(m=>m.role!=='Owner')
+  s.members.push(me)
+  record(s,me,'Joined workspace')
+ }else{
+  if(!me)return reply({error:'Access expired or removed.'},'',401)
+  if(!post){
+   if(url.searchParams.get('rev')===String(rev))return reply({rev})
+   return reply(view(s,me,rev),id+'.'+raw.split('.')[1])
+  }
+  check(input.rev===rev,409,'Workspace changed. Refresh and review the latest version.')
+ }
+ let extra={}
+ if(action==='join'){/* single-use invitation consumed by the revision-checked update */}
+ else if(action==='logout'){
+  check(me.role!=='Owner',403,'Owners can transfer access or delete the workspace.')
+  s.members=s.members.filter(x=>x!==me)
+  record(s,me,'Left workspace')
+ }else if(['invite','revoke','delete'].includes(action)){
+  check(me.role==='Owner',403,'Owner access required.')
+  if(action==='delete'){
+   const result=await db.prepare('DELETE FROM thread_spaces WHERE id=? AND revision=?').bind(id,rev).run()
+   check(result.meta.changes===1,409,'Refresh before deleting.')
+   return reply({},'')
+  }
+  if(action==='invite'){
+   const role=input.role
+   check(['Owner','Dispatch','Accounts','Viewer'].includes(role),422,'Invalid role.')
+   s.invites=s.invites.filter(i=>i.until>now&&(role!=='Owner'||i.role!=='Owner'))
+   check(role==='Owner'||s.members.length+s.invites.length<12,422,'Revoke a seat or invite first.')
+   const invite=id+'.'+key()
+   s.invites.push({id:key(),role,hash:await digest(invite),until:now+(role==='Owner'?30*DAY:DAY)})
+   extra={invite}
+   record(s,me,'Issued '+role+' code')
+  }else{
+   const target=[...s.members,...s.invites].find(x=>x.id===input.target&&x!==me)
+   check(target,422,'Select another member or invite.')
+   s.members=s.members.filter(x=>x!==target)
+   s.invites=s.invites.filter(x=>x!==target)
+   record(s,me,'Revoked '+target.role+' '+(target.until?'code':target.id))
+  }
+ }else change(s,me,input)
+ const result=await db.prepare('UPDATE thread_spaces SET state=?,revision=revision+1,updated=? WHERE id=? AND revision=?').bind(JSON.stringify(s),now,id,rev).run()
+ check(result.meta.changes===1,409,'Someone else saved first. Refresh before retrying.')
+ return action==='logout'?reply({},''):reply({...view(s,me,rev+1),...extra},action==='join'?session:undefined)
+}
+module.exports=async(request,db)=>{
+ try{return await handle(request,db)}
+ catch(e){return reply({error:e.status?e.message:'Storage unavailable. Please retry.'},undefined,e.status||503)}
+}
+

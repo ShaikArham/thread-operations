@@ -1,16 +1,21 @@
 {
   "name": "thread-operations",
   "private": true,
-  "version": "34.0.0",
+  "version": "35.0.0",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "test": "node --test test.cjs *.test.cjs && node ui-test.cjs",
-    "sync:github": "npm test && git push https://github.com/ShaikArham/thread-operations.git HEAD:main"
+    "sync:github": "npm test && git push https://github.com/ShaikArham/thread-operations.git HEAD:main",
+    "db:generate": "drizzle-kit generate",
+    "build": "node backend/build.cjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.2.1",
+    "drizzle-kit": "^0.31.10",
+    "drizzle-orm": "^0.45.2",
+    "esbuild": "^0.25.12",
     "fake-indexeddb": "6.2.9",
     "jsdom": "26.1.0"
   }
