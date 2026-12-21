@@ -87,3 +87,16 @@ test('untrusted origins and oversized requests fail before storage access',async
   assert.equal(res.status,code)
  }
 })
+test('batch booking is atomic and restricted to dispatch roles',async()=>{
+ const client=setup(),a=client(),v=client()
+ await a('create',{},201)
+ const {invite}=await a('invite',{rev:1,role:'Viewer'})
+ await v('join',{invite})
+ const row={truck:'T1',slot:14,tonnes:20,rate:8000,customer:'C01'}
+ await v('batch',{rev:3,rows:[row]},403)
+ await a('batch',{rev:3,rows:[row,row]},422)
+ assert.equal((await a()).book.orders.length,4)
+ const saved=await a('batch',{rev:3,rows:[row,{...row,slot:15}]})
+ assert.equal(saved.book.orders.length,6)
+ assert.equal((await v()).rev,4)
+})

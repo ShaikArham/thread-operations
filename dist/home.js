@@ -287,6 +287,7 @@ function reflectScreen(route){
  document.title='Thread · '+(main.querySelector('h1')?.textContent||route)
 }
 function navigate(route,write=true){
+ const shared=typeof TeamRoom!=='undefined'&&TeamRoom.handles(route)
  if(typeof TeamRoom!=='undefined')TeamRoom.stop()
  if(dialog.open)dialog.close()
  if(write&&location.hash.slice(1)!==route&&['http:','https:'].includes(location.protocol))history.pushState(null,'',route?'#'+route:location.pathname+location.search)
@@ -300,7 +301,8 @@ function navigate(route,write=true){
  const n=pages.indexOf(route)
  routeInProgress=true
  try{
- if(journeyPaths.includes(route))stepsView(journeyPaths.indexOf(route))
+ if(shared)TeamRoom.view(route)
+ else if(journeyPaths.includes(route))stepsView(journeyPaths.indexOf(route))
  else if(sectorIndex>=0){sector=sectorIndex;go(4)}
  else if(n>=0){
   go(n)
@@ -311,18 +313,18 @@ function navigate(route,write=true){
  }
  }finally{routeInProgress=false}
  document.body.dataset.ready='true'
- renderContext(route)
+ renderContext(shared?'shared':route)
  if(['http:','https:'].includes(location.protocol)){window.scrollTo(0,0);if(!dialog.open)main.focus({preventScroll:true})}
 }
-function overview(){
+function overview(book=firm,target=main,id=focusOrder){
  page=-1
- $('#source').textContent='Fictional records · This session only'
- const records=reviewOrders(firm)
- const base=records.find(x=>x.o.id===focusOrder)||records.find(x=>x.flag)||records[0]
+ if(target===main)$('#source').textContent='Fictional records · This session only'
+ const records=reviewOrders(book)
+ const base=records.find(x=>x.o.id===id)||records.find(x=>x.flag)||records[0]
  const {o,customer,proof,status}=base
  const delivered=o.stage==='Delivered',disputed=delivered&&o.s>o.a
  const held=status==='On hold'||status==='Check terms'
- const imported=!!firm.mapping
+ const imported=!!book.mapping
  const outcome=o.actual!=null?'Historical invoice':!delivered?'Awaiting delivery':held?'Review required':o.approved?'Approved draft':'Invoice draft'
  const title=imported?'How does this order reach billing?':!delivered?'What happens after dispatch?':o.approved?'What did accounts approve?':disputed?'What should we bill?':'How does a delivery become a draft?'
  const intro=imported?'Follow the imported order through its recorded quantities and the terms reviewed by accounts.':!delivered?'The load is still open. Billing waits for a confirmed delivery and the customer’s terms.':disputed?'The customer accepted only part of the load. Thread checks the delivery docket against the agreement before accounts signs off.':'Thread connects the signed docket, the customer’s acceptance and the billing agreement in a draft for accounts.'
@@ -332,15 +334,15 @@ function overview(){
  ['truck','Dispatch',delivered?'Delivered':o.stage,'The load leaves the yard',delivered?'The driver’s docket records the signed weight. It tells accounts what arrived, but the customer may accept less.':'Dispatch records the customer, load and truck. A delivery confirmation is still required.','Open dispatch','company'],
  ['check','Accepted',!delivered?'Pending':!o.a?'None accepted':disputed?'Part of the load':'Full load','What the customer accepted',!delivered?'Once delivery is confirmed, the team can record how much the customer accepted.':'The accepted weight is recorded separately from the signed weight. Correcting it clears any previous approval.','Review delivery',desk],
  ['doc',disputed?'Disputed':'Agreement',disputed?'Check terms':'Customer terms',disputed?'Who pays for the difference?':'Which terms apply?',rule,'Inspect evidence','orders'],
- ['invoice',outcome,!delivered?'Pending':held?'Paused':o.approved?'Recorded':o.actual!=null?'Recorded':'For accounts',o.approved?'Approval recorded':'A person makes the decision',!delivered?'A draft can only be reviewed once the load arrives.':held?'Resolve the discrepancy against the agreement before approval.':o.approved?'The decision is recorded in Activity. A correction reopens the order for review.':o.actual!=null?'The original invoice remains part of the historical ledger.':'Accounts checks the calculated draft against the agreement. Approval records a decision in this session. No invoice is sent.',o.approved?'View activity':'Open order',o.approved?'activity':desk]]
+ ['invoice',outcome,!delivered?'Pending':held?'Paused':o.approved?'Recorded':o.actual!=null?'Recorded':'For accounts',o.approved?'Approval recorded':'A person makes the decision',!delivered?'A draft can only be reviewed once the load arrives.':held?'Resolve the discrepancy against the agreement before approval.':o.approved?'The decision is recorded in Activity. A correction reopens the order for review.':o.actual!=null?'The original invoice remains part of the historical ledger.':'Accounts checks the calculated draft against the agreement. Approval records the decision in the current workspace. No invoice is sent.',o.approved?'View activity':'Open order',o.approved?'activity':desk]]
  const line=(d,kind)=>`<path class="road ${kind}" d="${d}"/><path class="trace ${kind}" d="${d}"/>`
  const paths=(mobile=false)=>mobile?line('M160 65 C160 156 81 110 81 210','cool')+line('M160 65 C160 156 239 110 239 210','warm')+line('M81 210 C81 310 160 261 160 355','cool')+line('M239 210 C239 310 160 261 160 355','warm'):
  line('M150 177 C320 177 292 83 495 83','cool')+line('M150 177 C320 177 292 271 495 271','warm')+line('M495 83 C692 83 680 177 850 177','cool')+line('M495 271 C692 271 680 177 850 177','warm')
- main.innerHTML=`<div class="atlas">
- <div class="atlasBar"><div>Overview <span>/</span> Ferrybank Aggregates</div>${filmPair()}</div>
+ target.innerHTML=`<div class="atlas">
+ <div class="atlasBar"><div>Overview <span>/</span> Ferrybank Aggregates</div>${target===main?filmPair():''}</div>
  <div class="atlasIntro"><div><h1>${title}</h1><p>${intro}</p></div><button id="startDemo">Order walkthrough <span>→</span></button></div>
  <section class="canvasBox" aria-label="Interactive order flow">
- <div class="mapHead"><div><i></i>${safe(customer)}</div><span>Sample workspace</span></div>
+ <div class="mapHead"><div><i></i>${safe(customer)}</div><span>${target===main?'Sample workspace':'Shared · #'+o.id}</span></div>
  <div class="flowArt">
  <svg class="wideMap" viewBox="0 0 1000 354" preserveAspectRatio="none" aria-hidden="true">${paths()}</svg>
  <svg class="tallMap" viewBox="0 0 320 420" preserveAspectRatio="none" aria-hidden="true">${paths(true)}</svg>
@@ -358,15 +360,17 @@ function overview(){
   $('#inspectNode').onclick=()=>open(route)
  }
  function open(route){
-  focusOrder=o.id;navigate(route)
-  if(route==="activity"&&$('#filterOrder')){$('#filterOrder').value=o.id;$('#filterOrder').onchange()}
+  if(target===main)focusOrder=o.id
+  navigate(route)
+  if(target===main&&route==="activity"&&$('#filterOrder')){$('#filterOrder').value=o.id;$('#filterOrder').onchange()}
  }
  all('[data-node]').forEach((b,i)=>b.onclick=()=>select(i))
  select(!delivered?0:o.approved?3:2)
  $('#openReview').onclick=()=>open('orders')
  $('#openReplay').onclick=()=>open('rules')
  $('#openLog').onclick=()=>open('activity')
- $('#startDemo').onclick=()=>{trial=newTrial();navigate('demo')}
+ if(target===main)$('#startDemo').onclick=()=>{trial=newTrial();navigate('demo')}
+ else {$('#startDemo').textContent='Review order →';$('#startDemo').onclick=()=>open('orders')}
  bindFilms()
 }
 

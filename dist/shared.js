@@ -1,4 +1,13 @@
 const TeamRoom=(()=>{
+ const screens={'':'Overview',company:'Dispatch',orders:'Order review',deliveries:'Deliveries',documents:'Documents',rules:'Rule replay',team:'Team',activity:'Activity',data:'Import & export',lab:'Tools',shared:'Team room'}
+ let active=false,screen='shared',lastOrder
+ try{active=localStorage.getItem('thread-shared')==='on'}catch{}
+ function mode(on){
+  active=on
+  try{localStorage.setItem('thread-shared',on?'on':'off')}catch{}
+  document.body.classList.toggle('connected',on)
+ }
+ function handles(route){return route==='shared'||active&&Object.hasOwn(screens,route)}
  let polling,footer,room,tab,selected,timer,generation=0,busy,dirty,stale
  const stop=()=>{clearInterval(timer);generation++;room=null;polling=false
  if(footer){$('#source').textContent=footer;footer=null}}
@@ -29,7 +38,7 @@ const TeamRoom=(()=>{
    const res=await fetch('/api/workspace'+(poll?'?rev='+room.rev:''),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,rev:room?.rev})}:{cache:'no-store'})
    const data=await res.json()
    if(token!==generation)return
-   if(res.status===401&&!body){if(dialog.open&&$('#roomCode'))dialog.close();const lost=!!room;room=null;draw();if(lost)info(data.error);return}
+   if(res.status===401&&!body){if(dialog.open&&$('#roomCode'))dialog.close();const lost=!!room;room=null;mode(false);lastOrder=null;draw();if(lost)info(data.error);return}
    if(!res.ok){
     if(res.status===409)stale=true
     info(data.error||'Unable to save. Refresh and check your order.')
@@ -38,7 +47,9 @@ const TeamRoom=(()=>{
    if(poll&&!data.book){if(!dirty&&!stale)info('');return}
    if(poll&&(dialog.open||dirty||$('#room')?.querySelector('input:focus,select:focus'))){stale=true;info('New changes available. Copy any unsaved text, then refresh.');return}
    room=data.book?data:null
-   if(body?.action==='book'){selected=room.book.orders.at(-1).id;tab='Orders'}
+   mode(!!room)
+   if(!room)lastOrder=null
+   if(['book','batch'].includes(body?.action)){selected=room.book.orders.at(-1).id;tab='Orders'}
    if(!room)tab='Orders'
    draw()
    if(data.invite){showCode(data.invite,body.role);delete data.invite}
@@ -64,7 +75,9 @@ const TeamRoom=(()=>{
   return `<article><h2>Book a delivery</h2><form data-form="book"><label>Customer<select name="customer">${room.book.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></label><label>Truck<select name="truck"><option>T1</option><option>T2</option></select></label>${num('slot','Departure hour',14,6,19)+num('tonnes','Tonnes',20,1,100)+num('rate','Euro per tonne',80,0.01,10000,0.01)}<button class="solid">Book delivery</button></form></article>`
  }
  function orders(){
-  const rows=room.book.orders
+  const rows=room.book.orders.slice()
+  if(screen==='company')rows.sort((a,b)=>Number(a.stage==='Delivered')-Number(b.stage==='Delivered')||a.slot-b.slot)
+  if(screen==='deliveries')rows.sort((a,b)=>Number(!!b.submission)-Number(!!a.submission))
   const o=rows.find(x=>x.id===selected)||rows.find(x=>x.submission)||rows[2]
   selected=o.id
   const p=Contracts.run(o,'clean'),hold=!p.ok||p.policy===2&&o.a<o.s
@@ -75,7 +88,7 @@ const TeamRoom=(()=>{
    if(o.stage==='Dispatched')actions=btn('receive','Record delivery','solid')
    if(o.stage==='Delivered')actions=(!o.approved&&!hold?btn('submit','Send to Accounts','solid'):'')+num('value','Accepted tonnes',o.a,0,o.s)+btn('correct',o.approved?'Reopen & correct':'Correct weight')
   }
-  return `<div class="rmSplit ledger"><article class="rmList"><h2>Deliveries</h2>${rows.map(x=>btn('open/'+x.id,`<b>#${x.id} · ${person(x.customer)}</b><small>${x.truck} · ${x.slot}:00 · ${status(x)}</small>`,x===o?'chosen':'')).join('')}</article>
+  return `<div class="rmSplit ledger"><article class="rmList"><h2>${screen==='company'?'Truck schedule':screen==='deliveries'?'Billing queue':'Deliveries'}</h2>${rows.map(x=>btn('open/'+x.id,`<b>#${x.id} · ${person(x.customer)}</b><small>${x.truck} · ${x.slot}:00 · ${status(x)}</small>`,x===o?'chosen':'')).join('')}</article>
   <article id="rmDetail"><small>${status(o)} · ${o.truck} / ${o.slot}:00</small><h2>#${o.id} · ${person(o.customer)}</h2>
   <p>${o.s} t booked · ${euro(o.rate)}/t · Docket ${o.ref}</p>
   ${o.stage==='Delivered'?`<div class="rmBill"><small>${o.a} of ${o.s} t accepted · ${o.approved?'Approved':'Draft'}</small><strong>${hold?'On hold':euro(p.amount)}</strong>${hold?'Resolve the disputed quantity before submitting.':p.evidence[0].id+' · '+p.evidence[0].text}</div>`:''}
@@ -83,24 +96,74 @@ const TeamRoom=(()=>{
   ${role()==='Viewer'?'<p>Read-only access</p>':'<label>Handover note · Required to return or reopen<input name="note" maxlength="180" placeholder="Use fictional details only"></label>'+btn('note','Add note')}
   <h3>Order history</h3>${events(o.id)}</article></div>`
  }
+ function evidence(o){
+  const p=Contracts.run(o,'clean'),doc=p.evidence[0]
+  return `<div class="rmSplit"><article><small>Delivery docket · ${o.ref}</small><h2>${person(o.customer)}</h2><p>#${o.id} · Truck ${o.truck} at ${o.slot}:00</p><p>${o.s} tonnes booked at ${euro(o.rate)}/t</p><b>${o.stage==='Delivered'?o.a+' t accepted · '+(o.s-o.a)+' t disputed':'Delivery unconfirmed'}</b><h3>Evidence trail</h3>${events(o.id)}</article><article><small>Agreement · ${doc.id}</small><h2>Customer terms</h2><p>${doc.text}</p><p>Effective ${doc.from} to ${doc.until} (exclusive)</p>${btn('tab/Replay','Replay terms','solid')} ${btn('tab/Orders','Review order')}</article></div>`
+ }
+ function replay(o){
+  return `<article><small>What-if analysis · No order changes</small><h2>Test the agreement for #${o.id}</h2><label>Evidence scenario<select id="scenarioChoice">${Object.entries(Contracts.scenarios).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><div id="rmReplay"></div>${btn('tab/Evidence','Check evidence')} ${btn('tab/Orders','Open order')}</article>`
+ }
+ function runReplay(o){
+  const select=$('#scenarioChoice')
+  select.onchange=()=>{
+   const p=Contracts.run(o,select.value)
+   $('#rmReplay').innerHTML=`<div class="rmBill"><small>${o.a} of ${o.s} t · ${euro(o.rate)}/t</small><strong>${!p.ok?'Review required':p.policy===2&&o.a<o.s?'On hold':euro(p.amount)}</strong>${safe(p.reason||p.evidence[0].text)}</div><h3>Worked examples</h3>${p.checks.map(x=>`<p>${x.a} of ${x.s} t · Expected ${euro(x.expected)} · Calculated ${euro(x.actual)} · ${x.pass?'Pass':'Check'}</p>`).join('')||'<p>No validated examples.</p>'}`
+  }
+  select.onchange()
+ }
+ function tools(){
+  return `<article><h2>Workspace tools</h2><div class="rmActions">${btn('go/documents','Inspect evidence')+btn('go/rules','Test agreements')+btn('go/data','Export records')+btn('go/team','Team access')}</div><h3>Local experiments</h3><p>Try the learning engine, import samples and simulations on isolated local data. Return to Team room to resume shared work.</p>${btn('sandbox','Open local lab')}</article>`
+ }
+ function exchange(){
+  return `<article><h2>Delivery register</h2><p>Download revision ${room.rev} with order status and amounts. Notes and access codes are excluded.</p>${btn('export','Export CSV','solid')}${canEdit()?`<h3>Book a batch</h3><p>Paste up to 20 fictional bookings. Columns are customer (C01 or C02), truck (T1 or T2), departure hour, tonnes and rate in cents. All rows must pass before any are saved.</p><form data-form="batch"><label>Comma-separated rows<textarea name="csv" required maxlength="1200" placeholder="C01,T1,14,20,8000"></textarea></label><button>Save bookings</button></form>`:''}<h3>Private file inspection</h3><p>Raw spreadsheets and PDFs stay on this device.</p>${btn('inspect','Open local import')}</article>`
+ }
+ function exportOrders(){
+  const rows=reviewOrders(room.book).map(({o,amount,status:s})=>[o.id,o.ref,o.customer,o.truck,o.slot,o.s,o.stage==='Delivered'?o.a:'',o.rate,o.submission?'In review':s,o.stage==='Delivered'&&s!=='On hold'?amount:''].join(','))
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([['order,docket,customer,truck,hour,tonnes,accepted,rate_cents,status,draft_cents',...rows].join('\r\n')],{type:'text/csv'}))
+  a.download='thread-orders-r'+room.rev+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ }
+
  function draw(){
   dirty=stale=false
-  const tabs=['Orders','People','Activity']
+  const tabs=screen==='shared'?['Orders','People','Activity']:['Orders','Evidence','Replay','Activity']
+  if(room){
+   const o=room.book.orders.find(x=>x.id===selected)||room.book.orders.find(x=>x.submission)||room.book.orders[2]
+   selected=lastOrder=o.id
+   if(!tabs.includes(tab)&&tab!=='New delivery')tabs.unshift(tab)
+  }
   if(room&&canEdit())tabs.push('New delivery')
-  $('#roomBody').innerHTML=room?`<div class="rmLine"><div class="rmActions">${tabs.map(t=>btn('tab/'+t,t,t===tab?'solid':'')).join('')}</div><small>${role()} · ${room.me} · Revision ${room.rev}</small></div>${tab==='Orders'?orders():tab==='People'?people():tab==='Activity'?'<article><h2>Recent activity</h2>'+events()+'</article>':booking()}`:start()
+  const host=$('#roomBody')
+  if(!room){host.innerHTML=start();info('');return}
+  const o=room.book.orders.find(x=>x.id===selected)
+  const panels={Orders:orders,People:people,Activity:()=>'<article><h2>Recent activity</h2>'+events()+'</article>','New delivery':booking,Evidence:()=>evidence(o),Replay:()=>replay(o),Data:exchange,Tools:tools,Overview:()=>'<div id="sharedMap"></div>'}
+  host.innerHTML=`<div class="rmLine rmMeta"><label>Working order<select id="rmOrder">${room.book.orders.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>#${x.id} · ${person(x.customer)} · ${status(x)}</option>`).join('')}</select></label><small>${role()} · ${room.me} · Revision ${room.rev}</small>${btn('local','Local demo')}</div><div class="rmActions">${tabs.map(t=>btn('tab/'+t,t,t===tab?'solid':'')).join('')}</div>${panels[tab]()}`
+  $('#rmOrder').onchange=e=>{selected=e.target.value;draw()}
+  if(tab==='Overview')overview(room.book,$('#sharedMap'),selected)
+  if(tab==='Replay')runReplay(o)
   info('')
  }
- function view(){
+ function view(route='shared'){
+  screen=route
   page=-1
   footer=$('#source').textContent
   $('#source').textContent='Shared records saved on the server · Fictional data only'
-  busy=dirty=stale=false;selected=null;tab='Orders'
-  main.innerHTML=`<section id="room"><div class="rmLine"><div><small>Shared workspace · Fictional data only</small><h1>Team room</h1></div>${btn('refresh','↻ Refresh')}</div><div role="status" id="roomInfo">Connecting…</div><div id="roomBody"></div></section>`
+  busy=dirty=stale=false;selected=lastOrder;tab=({team:'People',activity:'Activity',documents:'Evidence',rules:'Replay',data:'Data',lab:'Tools','':'Overview'})[screen]||'Orders'
+  main.innerHTML=`<section id="room"><div class="rmLine"><div><small>Shared workspace · Fictional data only</small><h1>${screens[screen]}</h1></div>${btn('refresh','↻ Refresh')}</div><div role="status" id="roomInfo">Connecting…</div><div id="roomBody"></div></section>`
   const root=$('#room')
-  root.oninput=()=>{dirty=true}
+  root.oninput=e=>{if(!['rmOrder','scenarioChoice'].includes(e.target.id))dirty=true}
   root.onsubmit=e=>{
    e.preventDefault()
    const data=Object.fromEntries(new FormData(e.target))
+   if(e.target.dataset.form==='batch'){
+    const rows=data.csv.trim().split(/\r?\n/).map(line=>{
+     const [customer,truck,h,t,r,...extra]=line.split(',').map(v=>v.trim())
+     if(extra.length||![h,t,r].every(x=>/^\d+$/.test(x)))return null
+     return {customer,truck,slot:+h,tonnes:+t,rate:+r}
+    })
+    if(rows.includes(null))return info('Enter five columns on every row with whole numbers for hour, weight and rate.')
+    return sync({action:'batch',rows})
+   }
    if(data.invite)data.invite=data.invite.trim()
    else {data.rate=Math.round(Number(data.rate)*100);data.slot=+data.slot;data.tonnes=+data.tonnes}
    sync({...data,action:e.target.dataset.form})
@@ -110,6 +173,10 @@ const TeamRoom=(()=>{
    if(!el||busy&&!polling)return
    if(polling){generation++;busy=polling=false}
    const [action,arg]=el.dataset.room.split('/')
+   if(['sandbox','inspect'].includes(action)){mode(false);navigate(action==='sandbox'?'lab':'import');return}
+   if(action==='local'){mode(false);navigate('');return}
+   if(action==='go'){navigate(arg);return}
+   if(action==='export'){exportOrders();return}
    if(['refresh','tab','open'].includes(action)){
     if(dirty&&!confirm('Discard unsaved input?'))return
     if(action==='refresh'||stale)return sync()
@@ -128,5 +195,5 @@ const TeamRoom=(()=>{
   sync()
   timer=setInterval(()=>sync(null,true),12000)
  }
- return {view,stop}
+ return {view,stop,handles}
 })()

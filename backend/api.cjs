@@ -26,6 +26,15 @@ function change(s,me,input){
  const dispatch=['Owner','Dispatch'].includes(me.role),review=me.role==='Accounts'
  const requireRole=ok=>check(ok,403,'Your role cannot perform this action.')
  const valid=(ok,msg)=>check(ok,422,msg)
+ if(action==='batch'){
+  requireRole(dispatch)
+  valid(Array.isArray(input.rows)&&input.rows.length>=1&&input.rows.length<=20,'Choose 1 to 20 deliveries.')
+  for(const row of input.rows){
+   valid(row&&typeof row==='object','Invalid delivery.')
+   change(s,me,{...row,action:'book'})
+  }
+  return
+ }
  if(action==='book'){
   requireRole(dispatch)
   valid(b.orders.length<100,'This sample workspace holds up to 100 orders.')
