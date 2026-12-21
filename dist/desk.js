@@ -12,7 +12,7 @@ function firmView(id=focusOrder){
  const action=(key,title)=>`<button class="primary" data-act="${key}">${title}</button>`
  const number=(key,v,max,title)=>`<label>${title}<input type="number" class="fieldbox" id="${key}" value="${v}" min="0" max="${max}"></label>`
  main.innerHTML=`<section class="firm"><div class="heading"><div><div class="label">FICTIONAL COMPANY · DAY 01</div><h1>Ferrybank Aggregates</h1></div>
- <div class="release-tools" id="companyTools"><button id="ledger">Export evidence ↓</button></div></div>
+ <div class="release-tools" id="companyTools"></div></div>
  <div class="ribbon">${[['Order value',euro(t.exposure)],['Awaiting review',t.held],['Approved drafts · ex VAT',euro(t.ready)]].map(([l,v])=>`<div>${l}<strong>${v}</strong></div>`).join('')}</div>
  <div class="desk"><aside><h3>${c.mapping?'Imported orders':'Dispatch board'}</h3>${c.orders.slice().sort((a,b)=>a.slot-b.slot).map(o=>`<button data-order="${o.id}" aria-pressed="${o===r}"><strong>${hour(o.slot)} · ${o.truck} / #${o.id}</strong>${customer(o)} · ${o.approved?'Reviewed':o.stage}</button>`).join('')}</aside>
  <article><div class="label">ORDER ${r.id} · ${r.stage}</div><h2>${customer(r)}</h2>
@@ -26,7 +26,11 @@ function firmView(id=focusOrder){
  ${r.approved?'<strong>Reviewed · '+preview+'</strong>':r.policy===null?'Select agreed terms to review a draft.':action('approve','Approve '+preview)}`}</div>
  <p role="alert" id="firmError"></p><h3>Decision history</h3>
  ${c.events.slice().reverse().filter(e=>e.id===r.id||e.ids?.includes(r.id)).map(e=>`<p>v${e.revision} · ${safe(e.action)} · ${e.before?e.before.a+' → '+e.after.a+' t':e.role+' · '+(e.expected===null?'Deferred':euro(e.expected))+' · '+e.ids.length+' orders'} · approved total ${euro(e.prior.ready)} → ${euro(e.total.ready)}</p>`).join('')||'No changes yet.'}</article></div></section>`
- $("#companyTools").insertAdjacentHTML("afterbegin",'<button id="migrate">Import CSV</button>');$("#migrate").onclick=importView; if(c.mapping&&r.stage==='Delivered'){
+ if(!c.mapping&&r.stage==='Delivered'){
+  $('#companyTools').insertAdjacentHTML('beforeend','<button id="checkAgreement">Review agreement</button>')
+  $('#checkAgreement').onclick=()=>navigate('orders')
+ }
+ if(c.mapping&&r.stage==='Delivered'){
   termsView(r)
   if(r.live)$('#terms').insertAdjacentHTML('afterbegin',number('tonnes',r.a,r.s,'Accepted tonnes')+action('correct','Update docket'))
  }
@@ -63,10 +67,10 @@ function firmView(id=focusOrder){
  })
  $('.chain').insertAdjacentHTML('afterend','<p id="trace" role="status">Choose a step to trace its evidence.</p>')
  function run(k,v){
-  try{const dispatch=['dispatch','receive'].includes(k);if(dispatch&&!Team.can(roster,'dispatch'))throw Error('Dispatch access required');Company.change(c,r.id,k,v,rev);c.events.at(-1).actor=dispatch?roster.actor:'Reviewer';firmView()}catch(e){$('#firmError').textContent=e.message}
+  try{const dispatch=['dispatch','receive'].includes(k);if(dispatch&&!Team.can(roster,'dispatch'))throw Error('Dispatch access required');if(!c.mapping&&k==='approve')approveOrder(c,r,rev);else Company.change(c,r.id,k,v,rev);c.events.at(-1).actor=dispatch?roster.actor:'Reviewer';firmView()}catch(e){$('#firmError').textContent=e.message}
  }
  all('[data-order]').forEach(b=>b.onclick=()=>firmView(b.dataset.order))
  all('[data-act]').forEach(b=>b.onclick=()=>run(b.dataset.act,$('#tonnes')?.valueAsNumber??$('#slot')?.valueAsNumber))
  all('[data-policy]').forEach(b=>b.onclick=()=>run('policy',Number(b.dataset.policy)))
- $('#ledger').onclick=()=>download('ferrybank.json',{simulation:true,units:'EUR cents',...c})
+
 }

@@ -88,16 +88,16 @@ function aboutPage(){
 function activityPage(){
  page=-1
  $('#source').textContent='Session history · Synthetic records'
- main.innerHTML=`<div class="hub"><div class="deskHeading"><div><div class="overline">Ferrybank Aggregates</div><h1>Activity</h1></div><button id="evidenceDownload">Export ledger</button></div>
+ main.innerHTML=`<div class="hub"><div class="deskHeading"><div><div class="overline">Ferrybank Aggregates</div><h1>Activity</h1></div></div>
  <label>Order <select id="filterOrder"><option value="">All orders</option>${firm.orders.map(o=>`<option value="${safe(o.id)}">#${safe(o.id)}</option>`).join('')}</select></label>
  <div id="changes" aria-live="polite"></div></div>`
  const filter=$('#filterOrder')
  function refresh(){
   const events=firm.events.filter(e=>!filter.value||e.id===filter.value||e.ids?.includes(filter.value)).reverse()
-  $('#changes').innerHTML=events.map(e=>`<div class="changeRow"><div><small>Change ${e.revision} · ${safe(e.actor||e.role||'Operations')}</small><strong>${safe(e.action)} · ${safe(e.id||e.ids?.join(', ')||'Ledger')}</strong></div><div>${e.before?e.before.a+' → '+e.after.a+' t':''} ${safe(e.agreement||'')}<strong>${e.total?euro(e.total.ready)+' approved':''}</strong></div></div>`).join('')||'<p>No changes yet. Corrections, dispatches and approvals appear here.</p>'
+  $('#changes').innerHTML=events.map(e=>`<div class="changeRow"><div><small>Change ${e.revision} · ${safe(e.actor||e.role||'Operations')}</small><strong>${safe(e.action)} · ${safe(e.id||e.ids?.join(', ')||'Ledger')}</strong></div><div>${e.note?safe(e.note):e.before?e.before.a+' → '+e.after.a+' t':''} ${safe(e.agreement||'')}<strong>${e.total?euro(e.total.ready)+' approved':''}</strong></div></div>`).join('')||'<p>No changes yet. Corrections, dispatches and approvals appear here.</p>'
  }
  filter.onchange=refresh;refresh()
- $('#evidenceDownload').onclick=()=>download('thread-ledger.json',{simulation:true,units:'EUR cents',...firm})
+
 }
 function renderQueue(keepSlider=false){
  const c=firm,rev=c.revision,t=Company.totals(c),q=$('#queue')
@@ -151,9 +151,7 @@ function renderQueue(keepSlider=false){
  }
  if($('#approveLoad'))$('#approveLoad').onclick=()=>{
   if(c.revision!==rev||c!==firm||!proof.ok||hold)return
-  if(!same)Company.change(c,r.id,'policy',proof.policy,rev)
-  Contracts.approve({order:r,book:c,issue:'clean',evidence:proof},c.revision)
-  Object.assign(c.events.at(-1),{actor:'Reviewer',agreement:doc.id,checks:proof.checks})
+  try{approveOrder(c,r,rev,true)}catch(e){$('#deskAlert').textContent=e.message;return}
   renderQueue()
  }
 }
@@ -187,7 +185,7 @@ function navigate(route,write=true){
  if(dialog.open)dialog.close()
  if(write&&location.hash.slice(1)!==route&&['http:','https:'].includes(location.protocol))history.pushState(null,'',route?'#'+route:location.pathname+location.search)
  toggleRail(false)
- const current=['','deliveries','company','documents','team','activity','about','import'].includes(route)?route:'lab'
+ const current=route==='import'?'data':['','orders','data','deliveries','company','documents','team','activity','about','import'].includes(route)?route:'lab'
  all('.sections a').forEach(el=>el.setAttribute('aria-current',el.dataset.route===current?'page':'false'))
  const title=$('.sections [aria-current=page]')?.textContent||'Delivery desk'
  document.title='Thread · '+title
@@ -200,7 +198,7 @@ function navigate(route,write=true){
   go(n)
   if(n===5&&!Inbox.hasFiles())Inbox.loadExample()
  }else{
-  const views=new Map([['',overview],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
+  const views=new Map([['',overview],['orders',reviewPage],['data',transferPage],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
   ;(views.get(route)||overview)()
  }
  if(['http:','https:'].includes(location.protocol)){window.scrollTo(0,0);if(!dialog.open)main.focus({preventScroll:true})}
@@ -214,11 +212,14 @@ function overview(){
  ['On the road','#d78732',o=>o.stage==='Dispatched'],
  ['To review','#3e9b86',o=>o.stage==='Delivered'&&!o.approved&&o.actual==null],
  ['Approved','#104a47',o=>o.approved||o.actual!=null]]
- const steps=[['import','Import','Check a spreadsheet for duplicates before using it as a new ledger.'],['company','Dispatch','Schedule a truck and confirm what arrived.'],['documents','Documents','Compare sample invoices with dockets. These sample files are separate from the dispatch ledger.'],['deliveries','Deliveries','Check the agreement and approve a draft for the accepted weight.'],['activity','Activity','Filter corrections and approvals by order, or export the session ledger.']]
+ const records=reviewOrders(firm),flags=records.filter(x=>x.flag)
+ const gap=flags.reduce((n,x)=>n+(x.amount==null?0:x.o.s*x.o.rate-x.amount),0)
+ const steps=[['company','Dispatch','Schedule a truck and confirm what arrived.'],['orders','Order review','Compare the signed weight, accepted weight and dated agreement. Leave a handover for the next team.'],['documents','Documents','Compare sample invoices with dockets. These sample files are separate from the dispatch ledger.'],['deliveries','Deliveries','Check the agreement and approve the billable weight.'],['activity','Activity','Filter corrections and approvals by order, or export the session ledger.']]
  main.innerHTML=`<div class="hub overview">
  <div class="overviewTop"><h1>Overview</h1><span>Ferrybank Aggregates &nbsp; / &nbsp; Synthetic data</span></div>
- <section class="summaryBand"><div><div class="overline">Order 103 · Canal Civil</div><h2>From dispatch<br>to invoice</h2><p>20 tonnes delivered. 16 accepted.<br>How much should accounts bill?</p>
+ <section class="summaryBand"><div><div class="overline">Walkthrough · Order 103</div><h2>From dispatch<br>to invoice</h2><p>20 tonnes delivered. 16 accepted.<br>How much should accounts bill?</p>
  <div class="quick"><button id="reel">Play film</button><button id="startDemo">Order walkthrough</button></div></div><img src="yard.svg" alt="Ferrybank tipper truck"></section>
+ <div class="priority"><div><small>Exceptions</small><strong>${flags.length} to investigate</strong></div><div><small>Difference from signed value</small><strong>${euro(gap)}</strong></div><div><small>Outstanding drafts</small><strong>${t.held}</strong></div><button id="openReview">Review orders →</button></div>
  <div class="overviewGrid"><section class="ovPanel"><div class="overviewTop"><h3>Order status</h3><span>${orders.length} total</span></div>
  <div class="breakdown">${groups.map(([label,color,filter],j)=>`<button data-group="${j}" style="--key:${color}" aria-pressed="${j===2}"><span>${label}</span><b>${orders.filter(filter).length}</b><i><em style="width:${100*orders.filter(filter).length/orders.length}%"></em></i></button>`).join('')}</div>
  <div id="byStatus" aria-live="polite"></div></section>
@@ -236,6 +237,7 @@ function overview(){
   $('#stepInfo').innerHTML=`<p>${desc}</p><button class="reportLink">Open ${label} →</button>`
   $('#stepInfo button').onclick=()=>navigate(route)
  }
+ $('#openReview').onclick=()=>{if(flags.length)focusOrder=flags[0].o.id;navigate('orders')}
  selectStatus(2);choose(0)
  all('[data-group]').forEach((b,i)=>b.onclick=()=>selectStatus(i))
  all('[data-step]').forEach((b,i)=>b.onclick=()=>choose(i))
@@ -247,5 +249,97 @@ function toggleRail(open){
  $('#sideMenu').setAttribute('aria-expanded',open)
  document.body.classList.toggle('railOpen',open)
  if(open) $('.sections a').focus()
+}
+
+// The operational ledger and the isolated training scenarios share the same checks.
+function reviewOrders(book){
+ return book.orders.map(o=>{
+  const customer=book.customers.find(x=>x.id===o.customer).name
+  const proof=book.mapping?null:Contracts.run(o,'clean')
+  const mismatch=proof&&o.policy!==null&&o.policy!==proof.policy
+  const hold=proof&&(!proof.ok||proof.policy===2&&o.a<o.s)
+  const amount=proof?.ok?proof.amount:o.policy==null?null:Company.amount(o,o.policy)
+  const status=o.actual!=null?'Historical':o.stage!=='Delivered'?o.stage:
+    hold||o.pending?'On hold':mismatch?'Check terms':o.approved?'Approved':
+    o.a<o.s?'Disputed':amount===null?'Check terms':'Ready'
+  const flag=['Disputed','On hold','Check terms'].includes(status)
+  return {o,customer,proof,amount,status,flag}
+ })
+}
+function approveOrder(book,o,revision,applyTerms=false){
+ if(book.mapping)throw Error('Use the imported agreement review.')
+ if(book.revision!==revision||o.stage!=='Delivered'||o.approved||o.pending||o.actual!=null)throw Error('Refresh the order before approving.')
+ const proof=Contracts.run(o,'clean')
+ if(!proof.ok||proof.policy===2&&o.a<o.s)throw Error('Resolve the dispute before approval.')
+ if(o.policy!==proof.policy){
+  if(!applyTerms)throw Error('The selected rule differs from the signed agreement. Review the agreement in Deliveries.')
+  Company.change(book,o.id,'policy',proof.policy,revision)
+ }
+ Contracts.approve({order:o,book,issue:'clean',evidence:proof},book.revision)
+ Object.assign(book.events.at(-1),{actor:'Reviewer',agreement:proof.evidence[0].id,checks:proof.checks})
+}
+function transferPage(){
+ page=-1
+ $('#source').textContent='Local files only · Use fictional data'
+ main.innerHTML=`<div class="hub"><div class="deskHeading"><h1>Data tools</h1></div><div class="apps">
+ <button id="openImport"><strong>Import CSV</strong>Inspect rows, remove duplicates and confirm a separate ledger.</button>
+ <button id="exportBook"><strong>Export ledger ↓</strong>Save orders and decision history as JSON.</button>
+ <button id="sourceFiles"><strong>Document inbox</strong>Review sample invoices or open local files.</button></div></div>`
+ $('#openImport').onclick=()=>navigate('import')
+ $('#sourceFiles').onclick=()=>navigate('documents')
+ $('#exportBook').onclick=()=>download('thread-ledger.json',{simulation:true,units:'EUR cents',...firm})
+}
+function reviewPage(){
+ page=-1
+ $('#source').textContent='Synthetic data · Session only'
+ const records=reviewOrders(firm).sort((a,b)=>Number(b.flag)-Number(a.flag))
+ let current=records.find(x=>x.o.id===focusOrder)||records[0]
+ main.innerHTML=`<div class="hub reviewPage"><div class="deskHeading"><div><div class="overline">Ferrybank Aggregates</div><h1>Order review</h1></div><span>${records.filter(x=>x.flag).length} exceptions · ${records.length} orders</span></div>
+ <div class="lookup"><input id="lookup" type="search" aria-label="Find order" placeholder="Search customer, order or docket"><select id="stateFilter" aria-label="Order status"><option>All orders</option><option>Exceptions</option>${[...new Set(records.map(x=>x.status))].map(s=>`<option>${safe(s)}</option>`).join('')}</select></div>
+ <div class="reviewGrid"><div id="results"></div><article id="inspector" class="ovPanel"></article></div></div>`
+ function refresh(){
+  const q=$('#lookup').value.trim().toLowerCase(),f=$('#stateFilter').value
+  const list=records.filter(({o,customer,status,flag})=>[customer,'#'+o.id,o.ref].join(' ').toLowerCase().includes(q)&&(f==='All orders'||f===status||f==='Exceptions'&&flag))
+  if(!list.includes(current))current=list[0]
+  $('#results').innerHTML=list.map(({o,customer,status})=>`<button data-result="${safe(o.id)}" aria-pressed="${o===current.o}"><small>#${safe(o.id)} · ${safe(o.ref)}</small><b>${safe(customer)}</b><span>${safe(status)}</span></button>`).join('')||'<p>No matching orders.</p>'
+  all('[data-result]').forEach((el,i)=>el.onclick=()=>{current=list[i];refresh()})
+  const panel=$('#inspector')
+  panel.hidden=!current
+  if(!current){panel.replaceChildren();return}
+  const {o,customer,proof,amount,status}=current
+  focusOrder=o.id
+  const delivered=o.stage==='Delivered',canCompare=proof?.ok&&delivered
+  const events=firm.events.filter(e=>e.id===o.id&&e.note)
+  panel.innerHTML=`<div class="overline">Order ${safe(o.id)} · ${safe(status)}</div><h2>${safe(customer)}</h2>
+  <p>${safe(o.truck)} · ${hour(o.slot)} · ${o.s} t at ${euro(o.rate)}/t</p>
+  ${canCompare?`<div class="clause"><b>${proof.evidence[0].id} · 15 Apr 2026</b><p>${proof.evidence[0].text}</p>
+  <details><summary>${proof.checks.length} worked examples verified</summary>${proof.checks.map(x=>`<p>${x.a} of ${x.s} t at ${euro(x.rate)}/t · Expected ${euro(x.expected)} · Calculated ${euro(x.actual)}</p>`).join('')}</details></div>
+  <div class="compare">${[['Signed weight',o.s*o.rate],['Accepted only',o.a*o.rate],['Agreement',amount]].map(([label,v])=>`<div>${label}<b>${euro(v)}</b><i style="width:${100*v/(o.s*o.rate)}%"></i></div>`).join('')}</div>
+  <p>${status==='On hold'?'Full invoice paused until the dispute is resolved.':euro(o.s*o.rate-amount)+' below the signed value · Ex VAT'}</p>
+  <details class="simulate"><summary>What if the evidence changes?</summary><p>Preview only. The order stays unchanged.</p>
+  <select id="simulateProof" aria-label="Evidence scenario">${Object.entries(Contracts.scenarios).map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}</select><p role="status" id="simulationResult"></p></details>`:
+  `<p>${firm.mapping?'See the imported terms and original row in Dispatch.':'Confirm delivery before checking the invoice.'}</p>`}
+  <button class="primary" id="resolveOrder">${canCompare?'Review delivery':'Open dispatch'} →</button>
+  <div class="handover"><h3>Handover</h3>${events.map(e=>`<p><b>${safe(e.actor)}</b> · ${safe(e.note)}</p>`).join('')}
+  <form id="handoverForm"><select aria-label="Responsible team" id="noteTeam"><option>Accounts</option><option>Dispatch</option><option>Operations</option></select><input id="noteText" maxlength="160" placeholder="Add a session note" aria-label="Note" required><button>Save note</button></form></div>`
+  if(canCompare){
+   const select=$('#simulateProof')
+   select.onchange=()=>{
+    const r=Contracts.run(o,select.value)
+    $('#simulationResult').textContent=r.ok?(r.policy===2&&o.a<o.s?'On hold':euro(r.amount)+' · '+r.evidence[0].id+' · '+r.date):'Paused · '+r.reason
+   }
+   select.onchange()
+  }
+  $('#resolveOrder').onclick=()=>navigate(canCompare?'deliveries':'company')
+  $('#handoverForm').onsubmit=e=>{
+   e.preventDefault()
+   const note=$('#noteText').value.trim()
+   if(!note)return
+   const total=Company.totals(firm)
+   firm.events.push({id:o.id,action:'Handover',actor:$('#noteTeam').value,note,revision:++firm.revision,at:new Date().toISOString(),before:{...o},after:{...o},prior:total,total})
+   refresh()
+  }
+ }
+ $('#lookup').oninput=refresh;$('#stateFilter').onchange=refresh;refresh()
 }
 

@@ -8,7 +8,7 @@
 
 Ferrybank’s old invoices all match the signed weight. They also match the accepted weight. The first disputed delivery forces accounts to ask which rule the customer actually agreed to.
 
-The overview shows live session totals and a five-step workflow. The delivery desk opens on **order 103**. Review the agreement, change accepted weight and approve a draft. Dispatch shares the same ledger. Separate views cover dispatch, documents, import, team access and the activity log. About includes the builder profile and shares only the application URL.
+The overview shows live session totals and a five-step workflow. The delivery desk opens on **order 103**. Review the agreement, change accepted weight and approve a draft. Dispatch shares the same ledger. Order review compares signed, accepted and agreement amounts, with reversible evidence scenarios and session notes. The dispatch desk blocks approvals that conflict with verified terms. Import and export are grouped under Data tools. About includes the builder profile and shares only the application URL.
 
 The optional walkthrough uses an isolated copy of the order. Enter an estimate, check the contract and approve the draft. Then change the delivery or introduce overlapping agreements. The approval disappears until the evidence supports a fresh decision.
 
