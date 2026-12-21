@@ -38,3 +38,7 @@ Open http://localhost:3000/. To test before each push in your clone, run `git co
 Independent portfolio project developed with AI assistance. All examples are fictional. The browser matches a small vocabulary of contract clauses to explicit calculations and refuses unsupported language. The main demo is temporary. Some separate lab tools support opt-in snapshots on this device. Use synthetic data only. No real invoice, payment or access change is issued.
 
 Bundled dependencies include Manrope, PDF.js and fflate with licences in dist. English narration was generated locally with [Piper Alba](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/alba/medium), using the [University of Edinburgh speech dataset](https://datashare.ed.ac.uk/handle/10283/3270) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The film combines application captures with explanatory graphics and captions.
+
+## Browser checks
+
+Install Playwright in the test environment and set CHROMIUM to the path to Chromium. Run `node browser.cjs` to exercise the published demo across six viewports. THREAD_URL can point to another served copy. Set SCREENSHOTS to an existing directory to save desktop and phone captures. Touch emulation checks layout and interaction, not physical hardware or iOS Safari.

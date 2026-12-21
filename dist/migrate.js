@@ -116,7 +116,7 @@ function importView(){
 function termsView(r){
  const info=Migration.review(firm,r.customer),p=info.probe
  $('#terms').innerHTML=`<h3>Which terms apply to this customer?</h3>
- <p>${info.count} historical drafts · ${info.possible.length} possible rules. Test a hypothetical ${p.s} t delivery at ${euro(p.rate)}/t with ${p.a} t accepted.</p>
+ <p>${info.count} historical draft${info.count===1?'':'s'} · ${info.possible.length} possible rule${info.possible.length===1?'':'s'}. Test a hypothetical ${p.s} t delivery at ${euro(p.rate)}/t with ${p.a} t accepted.</p>
  ${firm.exclusion&&r.id==='303'&&!r.review?'<p class="notice">Try the sample agreement. Bill 16 t plus half the 4 t in dispute. At €80/t, accounts expects €1,440.</p>':''}
  <form id="ownerTerms"><label>Expected draft excluding VAT (€)<input class="fieldbox" required id="expectedDraft" type="number" min="0" max="999999999" step=".01"></label>
  <label>Simulated reviewer <select id="reviewRole"><option>Accounts</option><option>Owner</option></select></label>

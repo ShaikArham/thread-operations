@@ -258,6 +258,6 @@ sector=0
 start(location.hash==='#discovery'?Discovery.fixture():sample,0)
 $('.brand').onclick=home
 $('#labMenu').onclick=()=>navigate('lab')
-$('#how').onclick=()=>modal('<h2>How Thread works</h2><p>Follow order 103 from delivery to invoice. Compare what past invoices tell you with what the customer agreed. Test a change before approving a draft.</p><p>No invoice is sent. The engineering lab holds the other experiments.</p><button class="primary" id="howStart">Try the demo →</button>')||($('#howStart').onclick=()=>navigate('demo'))
+$('#how').onclick=()=>{modal('<h2>How Thread works</h2><p>Follow order 103 from delivery to invoice. Compare what past invoices tell you with what the customer agreed. Test a change before approving a draft.</p><p>No invoice is sent. The engineering lab holds the other experiments.</p><button class="primary" id="howStart">Try the demo →</button>');$('#howStart').onclick=()=>{trial=newTrial();navigate('demo')}}
 window.addEventListener('popstate',()=>navigate(location.hash.slice(1),false))
 navigate(location.hash.slice(1),false)

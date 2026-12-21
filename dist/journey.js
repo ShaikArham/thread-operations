@@ -24,7 +24,7 @@ function stepsView(index){
    box('Order 103 · First estimate',[['Full load',160000],['Accepted tonnes',128000],['Hold the invoice',0]].map(([l,v])=>`<button data-estimate="${v}">${l}<b>${euro(v)} →</b></button>`).join('')+
    `<form id="otherDraft"><label for="guess">Another amount (€)</label><div class="buttons"><input required type="number" step=".01" min="0" max="1600" id="guess" placeholder="0.00"><button>Check →</button></div></form><button id="unsure">Ask accounts first →</button>`),''],
   ['The contract changes the draft','For the original delivery on 15 April 2026, accounts found a clause for Canal Civil. It adds half of the disputed four tonnes to the 16 tonnes already accepted.',
-   box('Agreement CC-04 · Clause 7',`<blockquote>“${Contracts.clause}”</blockquote>${entry('Billable weight','16 + 2 = 18 t')}${entry('18 t × €80','€1,440')}${entry(t.guess==null?'Full-load price':'Your estimate',euro(t.guess??160000))}`),next('Test this rule')],
+   box('Agreement CC-04 · Clause 7',`<blockquote>“${Contracts.clause}”</blockquote>${entry('Billable weight','16 + 2 = 18 t')}${entry('18 t × €80','€1,440')}${entry(t.guess==null?'Full-load price':'Your estimate',euro(t.guess??160000))}<p>${t.guess===144000?'Your estimate matches the agreement.':euro(Math.abs((t.guess??160000)-144000))+' '+((t.guess??160000)>144000?'lower':'higher')+' under the agreed terms.'}</p>`),next('Test this rule')],
   ['Check before approval','Change the accepted quantity to see the draft update. A correction cancels the previous approval.',
    box('Draft for Canal Civil',`<label class="entry" for="accepted">Accepted tonnes <b id="weight">${r.a} t</b></label><input id="accepted" type="range" min="0" max="20" value="${r.a}"><div id="previewRule"></div><div id="challenge"></div><div id="verdict" aria-live="polite"></div>`),'']
  ]
@@ -48,6 +48,8 @@ function reviewTrial(t,entry){
  $('#challenge').innerHTML=`<label for="stress">Test another scenario</label><select class="fieldbox" id="stress">${Object.entries(Contracts.scenarios).map(([v,name])=>`<option value="${v}" ${t.issue===v?'selected':''}>${name}</option>`).join('')}</select><details id="traceRule"><summary>Evidence & tests</summary><div id="report"></div></details>`
  function refresh(){
   const result=Contracts.apply(t,$('#stress').value),rev=t.book.revision
+  $('#accepted').style.setProperty('--pos',(r.a*100/r.s)+'%')
+  $('#accepted').setAttribute('aria-valuetext',r.a+' tonnes accepted')
   $('#weight').textContent=r.a+' t'
   const value=result.amount
   $('#report').innerHTML=`<p>Delivery date · ${result.date}</p>${result.evidence.map(x=>`<p><b>${x.id}</b> · From ${x.from} until ${x.until} (exclusive)<br>${safe(x.text)}</p>`).join('')}${result.checks.map(x=>entry(x.a+' of '+x.s+' t · '+euro(x.rate)+'/t',x.pass?euro(x.actual)+' ✓':euro(x.actual)+' ≠ '+euro(x.expected))).join('')}`
