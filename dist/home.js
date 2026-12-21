@@ -59,7 +59,7 @@ function landing(){
  <div class="delivery"><div class="slip"><b>Ferrybank Aggregates</b><span>Order 103</span></div>
  <img src="yard.svg" alt="A loaded tipper truck on the way to Canal Civil" width="640" height="410">
  <div class="stats"><div>Delivered<b>20 t</b></div><div>Disputed<b>4 t</b></div><div>Per tonne<b>€80</b></div></div></section>`
- $('#startDemo').onclick=()=>navigate('demo')
+ $('#startDemo').onclick=()=>{trial=newTrial();navigate('demo')}
  $('#reel').onclick=watchFilm
 }
 function gallery(){
@@ -94,12 +94,13 @@ function navigate(route,write=true){
  const sectorIndex=ops.models.findIndex(m=>route===m.key)
  const pages=['studio','records','verification','discovery','workspaces','documents']
  const n=pages.indexOf(route)
- if(sectorIndex>=0){sector=sectorIndex;go(4)}
+ if(journeyPaths.includes(route))stepsView(journeyPaths.indexOf(route))
+ else if(sectorIndex>=0){sector=sectorIndex;go(4)}
  else if(n>=0){
   go(n)
   if(n===5&&!Inbox.hasFiles())Inbox.loadExample()
  }else{
-  const views=new Map([['lab',gallery],['classic',classic],['demo',classic],['tour',classic],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
+  const views=new Map([['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
   ;(views.get(route)||landing)()
  }
  if(['http:','https:'].includes(location.protocol)){window.scrollTo(0,0);if(!dialog.open)main.focus({preventScroll:true})}

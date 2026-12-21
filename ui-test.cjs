@@ -6,7 +6,7 @@ let error
 w.addEventListener('error',e=>error=e.message)
 get('dialog').showModal=function(){this.open=true};get('dialog').close=function(){this.open=false}
 w.HTMLElement.prototype.scrollIntoView=()=>{}
-w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('map.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('interview.js')+'\n'+read('conversation.js')+'\n'+read('builder.js')+'\n'+read('documents.js')+'\n'+read('inbox.js')+'\n'+read('vault.js')+'\n'+read('scenario.js')+'\n'+read('lab.js')+'\n'+read('ask.js')+'\n'+read('home.js')+'\n'+read('company.js')+'\n'+read('desk.js')+'\n'+read('migrate.js')+'\n'+read('team.js')+'\n'+read('benchmark.js')+'\n'+read('studio.js'))
+w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('map.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('interview.js')+'\n'+read('conversation.js')+'\n'+read('builder.js')+'\n'+read('documents.js')+'\n'+read('inbox.js')+'\n'+read('vault.js')+'\n'+read('scenario.js')+'\n'+read('lab.js')+'\n'+read('ask.js')+'\n'+read('home.js')+'\n'+read('company.js')+'\n'+read('desk.js')+'\n'+read('migrate.js')+'\n'+read('team.js')+'\n'+read('benchmark.js')+'\n'+read('journey.js')+'\n'+read('studio.js'))
 click('[data-page="0"]');assert.equal(get('.sum').textContent,'€1,280')
 input('#quantity',9);assert.equal(get('.sum').textContent,'€720')
 click('#find');click('.close');click('#decide');input('#answer','1280');click('form button')
@@ -173,3 +173,9 @@ input('#expectedDraft','1440');click('#ownerTerms .primary')
 click('#booking');click('#bookForm button');click('[data-act="dispatch"]');click('[data-act="receive"]')
 input('#tonnes','16');click('[data-act="correct"]');click('[data-act="approve"]')
 assert.match(get('.ribbon').textContent,/1,440/);assert(!error,error);console.log('Onboarding to dispatch and billing passed')
+click('.brand');click('#startDemo');click('#nextStep');click('#nextStep')
+input('#guess','1440');click('#otherDraft button')
+assert.match(get('.paper').textContent,/€1,440/);click('#nextStep');click('#sign')
+assert(get('#evidence'));input('#accepted','17');assert.match(get('#sign').textContent,/1,480/)
+click('#stepBack');click('#stepBack');click('#unsure');assert.match(get('.paper').textContent,/CC-04/)
+assert(!error,error);console.log('Single delivery walkthrough passed')
