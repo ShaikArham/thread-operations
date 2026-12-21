@@ -22,3 +22,13 @@ A production design would require a tenant and agreement key on every row, effec
 ## Reproduction
 
 Run npm ci and npm test with Node 24. Tests include synthetic file parsing, malformed input, conflicting evidence, policy discovery, scenario propagation, budget gates, fake IndexedDB reconnect and simulated UI controls using jsdom. These checks do not measure real device rendering or multi-user security.
+
+## V13–17 | Company rehearsal
+
+Ferrybank runs in tab memory. Its orders reference one customer, one truck slot and one docket each. Schedule → dispatch → receipt → terms → explicit approval changes a shared record. Approved value is computed in integer cents. Correcting a delivery or revising terms withdraws the affected approval. Roles, timestamps and history are illustrative and editable locally. Export before replacing a ledger. IndexedDB versions still cover the separate scheduling sandbox only.
+
+Migration stages a flat CSV via a fixed header dictionary. A missing or ambiguous header, duplicate key or invalid quantity blocks the batch. The operator corrects the source and retries. The importer groups exact customer names and attaches dockets and historical amounts. Archive slots are generated placeholders. The interview maximises distinct predictions over sampled disputes, then filters policies by operator answer. Ties trigger another probe. Supported policies include half the disputed value rounded to cents and billing accepted tonnes up to a two-tonne dispute with a hold above it. Missing terms block approval.
+
+Team grants apply to dispatch and receipt only. A simulated coordinator needs an account, induction, equipment and approval. Departure revokes access immediately. Device custody remains open until equipment is returned. The handover and order exports are separate.
+
+Run the deterministic benchmark with node -e "console.log(require('./dist/benchmark').run())" or open #benchmark. Its answer key is coded independently. The 20 agreements represent five templates repeated four times. Historical drafts are deliberately ambiguous. Held-out predictions vary rate and weight. This tests a closed set of hypotheses, without measuring generalisation to unknown contracts, live customer data or staff time.

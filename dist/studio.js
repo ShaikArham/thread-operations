@@ -270,3 +270,4 @@ $('.brand').onclick=()=>home()
 if(!location.hash||location.hash==='#tour')home()
 if(location.hash==='#company')firmView()
 if(location.hash==='#team'){firmView();teamView()}
+if(location.hash==='#benchmark')benchView()

@@ -19,3 +19,7 @@ A changed rule can invalidate a previously approved job. In Construction approve
 A business needs an agreement owner who can answer the question. The rule set can also be incomplete. For example, an agreement might require billing half the disputed value. Enter €1,440 in Rule studio and inspect the failed replay. A safe handoff records the unresolved case for review.
 
 To test value, randomly counterbalance two workflows across matched fictional agreements with known answers. Compare a standard interview with the same interview plus Thread. Record elapsed review time, follow-ups, unresolved clauses and false approvals on unseen cases. Keep participants blind to the held-out decisions. Report uncertainty and incorrect approvals before recommending any rollout. No customer study or measured time saving is claimed.
+
+## Synthetic benchmark | V17
+
+The local run flagged 500 repeated records and 100 invalid quantities with zero clean rows flagged. The dirty batch was blocked. A separately generated clean copy loaded 2,000 orders, including 1,500 historical amounts across 150 customers. Simulated reviewers answered 28 questions for 20 agreements across five distinct rules. All 120 held-out amounts matched and none of 20 pending approvals succeeded. One Node run took 47 ms including validation and replay, excluding fixture generation and UI rendering. Runtime varies by machine. These figures do not estimate customer savings or success rates on real records.
