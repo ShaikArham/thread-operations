@@ -2,7 +2,7 @@
 
 **What should a supplier bill when a customer disputes four tonnes?**
 
-[Open the delivery desk](https://thread-operations.graciouscardinal64.chatgpt.site/) · [Watch 28 seconds](https://thread-operations.graciouscardinal64.chatgpt.site/thread.mp4) · [Read the case study](CASE-STUDY.md)
+[Open the delivery desk](https://thread-operations.graciouscardinal64.chatgpt.site/) · [Watch 22 seconds](https://thread-operations.graciouscardinal64.chatgpt.site/thread.mp4) · [Read the case study](CASE-STUDY.md)
 
 ![A Ferrybank Aggregates tipper truck](dist/yard.svg)
 

@@ -9,7 +9,7 @@ function classic(step=0){
  main.innerHTML=`<section class="intro">
  <div><div class="eyebrow">THREAD &nbsp; / &nbsp; SYNTHETIC DEMO &nbsp; · &nbsp; 0${step+1} OF 03</div>
  <h1>${titles[step]}</h1><p>${notes[step]}</p><div class="introActions">${step===2?'':('<button id="advance">'+(step?'Make the decision →':'Change the delivery →')+'</button>')}
- <button class="ghost" id="reel">▷ &nbsp; Film · 28s</button>${step?'<button class="ghost" id="previous">Back</button>':''}</div></div>
+ <button class="ghost" id="reel">▷ &nbsp; Film · 22s</button>${step?'<button class="ghost" id="previous">Back</button>':''}</div></div>
  <div class="paths"><div class="ticket"><small>ORDER ${load.id}</small><strong>${load.a} t</strong>accepted</div>
  <svg viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">${[50,150,250].map(y=>'<path d="M0 150 C50 150 50 '+y+' 100 '+y+'"/>').join('')}</svg>
  <div class="heroChoices">${figures.map((f,i)=>`<button data-choice="${i}" ${step===2?'':'disabled'}>${rules[i].name}<strong>${euro(f.amount)}${step===2?' ↗':''}</strong></button>`).join('')}</div></div></section>
@@ -44,7 +44,7 @@ function classic(step=0){
 }
 
 function watchFilm(){
-  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, 28-second narrated walkthrough" src="thread.mp4"><track kind="captions" src="thread.vtt" srclang="en" label="English"></video><details class="transcript"><summary>English transcript</summary><p>Twenty tonnes delivered. Only sixteen accepted. What goes on the invoice? Thread checks the delivery against the agreement. Here, the customer pays for half the disputed load. That makes eighteen billable tonnes. A hundred and sixty euros less, before anyone signs off.</p><p>Fictional example · €1,600 full load · €1,440 draft · €160 difference.</p></details>')
+  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, 22-second narrated walkthrough" src="thread.mp4"><track kind="captions" src="thread.vtt" srclang="en" label="English"></video><details class="transcript"><summary>English transcript</summary><p>The docket says twenty tonnes. The customer accepted sixteen. Their agreement covers half the difference. That brings the draft to fourteen hundred and forty euros. Accounts can trace the decision back to the order.</p><p>Fictional example · €1,600 full load · €1,440 draft · €160 difference.</p></details>')
   dialog.classList.add('cinema')
   dialog.addEventListener('close',()=>{dialog.classList.remove('cinema');$('#modal').replaceChildren()},{once:true})
  }
