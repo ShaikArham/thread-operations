@@ -1,0 +1,157 @@
+const {rules,sample,parse,find,fits,draft,verify}=Engine
+const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s))
+const main=$('main'),dialog=$('dialog')
+const euro=n=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',minimumFractionDigits:n%100?2:0}).format(n/100)
+let files,rows,d,rule,test,page,log,version,active
+const inputOf=({id,ref,s,a,rate})=>({id,ref,s,a,rate})
+function start(texts){
+ const next=parse(texts)
+ rows=next;files=texts;d=inputOf(find(rows));test=null;active=null;version=0;log=[]
+ const scores=fits(rows);rule=scores[1]===rows.length?1:scores.indexOf(Math.max(...scores))
+ $('#source').textContent=(texts.every((x,i)=>x===sample[i])?'Synthetic data':'Local import')+'  ·  Session only  ·  No live writes'
+ go(0)
+}
+function go(i){
+ page=i;all('nav button').forEach((b,j)=>b.setAttribute('aria-current',i===j?'page':'false'))
+ ;[studio,historyView,verification][page]()
+}
+all('nav button').forEach((b,i)=>b.onclick=()=>go(i))
+function modal(content){
+ $('#modal').innerHTML=content
+ dialog.showModal()
+}
+$('.close').onclick=()=>dialog.close()
+$('#reset').onclick=()=>{
+ modal('<h2>Reset this session?</h2><p>Clear imports, decisions and test results, then restore the synthetic example.</p><button class="primary" id="confirm">Reset demo</button>')
+ $('#confirm').onclick=()=>{dialog.close();start(sample)}
+}
+$('#guide').onclick=()=>modal(`<div class="label">FIELD GUIDE &nbsp; / &nbsp; 01–03</div><h2>How Thread works</h2>
+<p>When a supplier signs for a delivery, the customer may dispute part of it. Which quantity should accounts bill? Past invoices alone can leave several answers open.</p>
+<h3>01 &nbsp; Compare rules</h3><p>Thread joins three CSVs by order and docket. It tests three fixed policies and varies accepted quantities to find a case where they disagree. The studio shows a hypothetical change, leaving records intact.</p>
+<h3>02 &nbsp; Make a decision</h3><p>Move the slider and inspect a policy. Enter the amount you expect independently. The simulation treats this as the owner's answer for one agreement. Defer if you need more information.</p>
+<h3>03 &nbsp; Try to break it</h3><p>Switch policies in Verification. A rule must match every historical draft and the saved answer before you can open a simulated billing workspace. A passing test covers only these examples.</p>
+<p>Use fictional data only. Everything resets on refresh. No real invoice is created. This independent project has no affiliation with an ERP provider.</p>`)
+const truck=`<svg class="truck" viewBox="0 0 220 92" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+<defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V5" stroke="#90b5ff"/></pattern></defs>
+<path opacity=".5" stroke-dasharray="3 4" d="M4 78H216M8 16H212M25 5V88M193 5V88"/>
+<path d="M21 21H145L133 56H39Z" fill="url(#hatch)"/><path d="M17 16H150V21H17ZM35 56H186V66H35Z" fill="#3264dd"/>
+<path d="M149 59V26H177L193 48V61H186Q174 49 164 62H149Z" fill="#477bef"/>
+<path d="M156 32H175L185 46H156ZM157 50H165M191 55H185M28 34H18M25 43H6M152 25V17"/>
+<g fill="#234ba6">${[53,82,175].map(x=>`<circle cx="${x}" cy="66" r="12"/><circle cx="${x}" cy="66" r="5"/>`).join('')}</g></svg>`
+const lines=`<svg class="lines" viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">${[48,150,252].map((y,i)=>`<path data-line="${i}" d="M0 150 C54 150 46 ${y} 100 ${y}"/>`).join('')}</svg>`
+function studio(){
+ main.innerHTML=`<div class="heading"><div><div class="label"><i></i> ${files.every((x,i)=>x===sample[i])?'SYNTHETIC SCENARIO':'LOCAL SCENARIO'} &nbsp; / &nbsp; MATERIALS SUPPLY</div><h1>What can we invoice?</h1></div><button id="find">Find a difference <span>↗</span></button></div>
+ <div class="grid"><div class="panel board">
+ <div class="top"><b>Delivery simulation</b><button class="link" id="past"></button></div>
+ <div class="graph">
+ <div class="load"><div class="mono">ORDER ${d.id}</div>${truck}<div><strong>${d.s} t</strong> signed</div><div class="rate">${euro(d.rate)} per tonne</div></div>
+ ${lines}
+ <div class="choices">${rules.map((r,i)=>`<button class="choice" data-rule="${i}"><span class="radio"></span><span>${r.name}<small></small></span><b></b></button>`).join('')}</div>
+ </div>
+ <div class="slider"><div class="spread"><label for="quantity">Customer accepted</label><strong id="amount"></strong></div><input id="quantity" type="range" min="0" max="${d.s}" value="${d.a}"><div class="spread muted"><span>0 t</span><span id="disputed"></span><span>${d.s} t</span></div></div>
+ </div>
+ <section class="panel inspector"><div class="top"><b>Draft invoice</b><span class="pill">Preview</span></div><div id="preview" aria-live="polite"></div></section></div>
+ <div class="panel evidence" id="evidence"></div>`
+ $('#past').onclick=()=>go(1)
+ $('#quantity').oninput=e=>{d.a=+e.target.value;refresh()}
+ all('.choice').forEach((b,i)=>b.onclick=()=>{rule=i;refresh()})
+ $('#find').onclick=()=>{d=inputOf(find(rows));studio();explain()}
+ refresh()
+}
+function explain(){
+ const scores=fits(rows),n=scores.filter(x=>x===rows.length).length
+ modal(`<div class="label">SCENARIO SEARCH</div><h2>${new Set(rules.map((_,i)=>draft(d,i).amount)).size} distinct outcomes</h2>
+ <p>${n} policies match every source row. ${n<2?'With fewer than two matches, the studio compares all policies for diagnosis.':'Thread compares the matching policies.'} For each order, Thread reduces accepted quantity in steps of roughly one fifth of signed tonnes and counts pairs of rules that disagree. Ties favour fewer changed fields, then higher order value.</p>
+ <p>Order ${d.id} originally recorded ${rows.find(x=>x.id===d.id).a} t accepted. The simulation uses ${d.a} of ${d.s} t.</p>
+ ${rules.map((r,i)=>line(r.name,euro(draft(d,i).amount))).join('')}<p>This is a bounded search. Only the operator can confirm which rule applies.</p>`)
+}
+function line(a,b){return `<div class="spread detail"><span>${a}</span><b>${b}</b></div>`}
+function refresh(){
+ const scores=fits(rows),n=scores.filter(x=>x===rows.length).length
+ $('#past').textContent=rows.length+' records ↗'
+ $('#quantity').style.setProperty('--pos',(100*d.a/d.s)+'%')
+ $('#amount').textContent=d.a+' t'
+ $('#disputed').textContent=d.s-d.a+' t disputed'
+ all('.choice').forEach((b,i)=>{
+  const x=draft(d,i)
+  b.setAttribute('aria-pressed',i===rule)
+  b.querySelector('small').textContent=x.tonnes+' t billable'
+  b.querySelector('b').textContent=euro(x.amount)
+  $('[data-line="'+i+'"]').classList.toggle('on',i===rule)
+ })
+ const x=draft(d,rule)
+ $('#preview').innerHTML=`<div class="mono">ORDER ${d.id} &nbsp; / &nbsp; ${d.ref}</div><div class="sum">${euro(x.amount)}</div><p>${x.tonnes} t × ${euro(d.rate)} &nbsp; · &nbsp; Excl. VAT</p>
+ ${line('Billing rule',rules[rule].name)}${line('Unbilled',x.unbilled+' t')}${line('Dispute',x.disputed?x.disputed+' t open':'None')}
+ <div class="decision"><b>${test?'Decision saved':'Owner decision needed'}</b><p>${test?'Expected '+euro(test.expected)+' for order '+test.input.id+' with '+test.input.a+' t accepted.':d.a===d.s?'Reduce accepted tonnes to test a disputed delivery.':'What amount should accounts draft for this delivery?'}</p>
+ <button class="primary" id="decide">${test?'View verification':'Record decision'} <span>→</span></button>
+ <button class="link" id="later">${test?'Replace decision':'Defer for review'}</button></div>`
+ $('#decide').onclick=()=>test?go(2):record()
+ $('#later').onclick=()=>{if(test)return record();log.push({event:'deferred',input:{...d}});go(2)}
+ $('#evidence').innerHTML=`<div><div class="mono">HISTORICAL EVIDENCE</div><h3>${n===rules.length?'All three rules fit the history.':n+' of 3 rules fit the history.'}</h3></div><p>${n>1?'The old drafts leave the billing policy ambiguous. A disputed load can reveal the difference.':n?'Check the remaining rule with the agreement owner.':'No rule matches every draft. Check source evidence before proceeding.'}</p><button id="inspect">Inspect records ↗</button>`
+ $('#inspect').onclick=()=>go(1)
+}
+function record(){
+ modal(`<div class="label">OWNER REVIEW &nbsp; / &nbsp; ${d.id}</div><h2>What should accounts draft?</h2><p>${d.s} t signed · ${d.a} t accepted · ${d.s-d.a} t disputed at ${euro(d.rate)} per tonne. Enter the agreed amount before tax. Thread keeps this answer fixed when you switch rules.</p>
+ <form><label for="answer">Expected draft (€)</label><input id="answer" required type="number" step=".01" min="0" max="${d.s*d.rate/100}" placeholder="0.00"><p>${test?'Saving replaces the previous test and closes its workspace. ':''}This simulated decision applies to this example only.</p><button class="primary">Save and verify →</button></form>`)
+ $('#answer').focus()
+ $('form').onsubmit=e=>{
+  e.preventDefault();test={input:{...d},expected:Math.round(Number($('#answer').value)*100),version:++version}
+  active=null;log.push({event:'decision',test});dialog.close();go(2)
+ }
+}
+function historyView(){
+ const scores=fits(rows)
+ main.innerHTML=`<div class="heading"><div><div class="label">01 &nbsp; / &nbsp; SOURCE EVIDENCE</div><h1>Historical records</h1></div><button id="import">Import CSV ↑</button></div>
+ <div class="scorecards">${rules.map((r,i)=>`<div class="panel"><div class="mono">${r.name}</div><h2>${scores[i]} / ${rows.length}</h2>drafts explained</div>`).join('')}</div>
+ <section class="panel table"><div class="top"><b>Joined deliveries</b><button class="link" id="back">Rule studio →</button></div><p>Choose an order to trace source lines or simulate a change.</p><div class="scroll"><table><thead><tr>${['Order','Docket','Signed','Accepted','Rate / t','Draft','Rules matching'].map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>
+ ${rows.map((r,j)=>`<tr><td><button class="link" data-row="${j}">${r.id} ↗</button></td><td>${r.ref}</td><td>${r.s} t</td><td>${r.a} t</td><td>${euro(r.rate)}</td><td>${euro(r.actual)}</td><td>${fits([r]).reduce((a,b)=>a+b)} / 3</td></tr>`).join('')}</tbody></table></div></section>`
+ $('#back').onclick=()=>go(0)
+ $('#import').onclick=importer
+ all('[data-row]').forEach((b,j)=>b.onclick=()=>{
+  const r=rows[j]
+  modal(`<div class="label">ORDER ${r.id}</div><h2>Source evidence</h2>${r.lines.map((l,i)=>`<h3>${names[i]} · line ${l}</h3><code>${files[i].trim().split(/\r?\n/)[l-1]}</code>`).join('')}<p>Draft on file &nbsp; ${euro(r.actual)}</p>${rules.map((p,i)=>line(p.name,euro(draft(r,i).amount))).join('')}<button class="primary" id="simulate">Simulate this delivery →</button>`)
+  $('#simulate').onclick=()=>{d=inputOf(r);dialog.close();go(0)}
+ })
+}
+const names=['Orders','Dockets','Drafts']
+function importer(){
+ modal(`<div class="label">LOCAL CSV IMPORT</div><h2>Load one agreement</h2><p>Use fictional data only. Paste or select three CSV files with the headers below. One delivery per order, 1–100 rows, no quoted fields. Use whole tonnes, decimal euros and unique letters, digits, underscores or hyphens for IDs (14 characters max). Applying clears decisions.</p>
+ ${names.map((n,i)=>`<h3>${i+1}. ${n}</h3><input aria-label="${n} file" type="file" accept=".csv"><textarea aria-label="${n} CSV" spellcheck="false"></textarea>`).join('')}
+ <p role="alert" id="error"></p><button class="primary" id="apply">Validate and load →</button>`)
+ all('textarea').forEach((t,i)=>t.value=files[i])
+ all('input[type=file]').forEach((b,i)=>b.onchange=async()=>{
+  const f=b.files[0];if(!f)return
+  const area=all('textarea')[i];area.value=''
+  if(f.size>50000){$('#error').textContent='Maximum file size is 50 KB.';return}
+  area.value=await f.text()
+ })
+ $('#apply').onclick=()=>{try{start(all('textarea').map(t=>t.value));dialog.close()}catch(e){$('#error').textContent=e.message}}
+}
+function verification(){
+ const result=verify(rows,test,rule),ok=result.checks.filter(c=>c.actual===c.expected).length
+ main.innerHTML=`<div class="heading"><div><div class="label">03 &nbsp; / &nbsp; POLICY CHECKS</div><h1>Verification</h1></div><button id="export">Export report ↓</button></div>
+ <div class="grid"><section class="panel table"><div class="top"><b>Replay a rule</b><select aria-label="Policy">${rules.map((p,i)=>`<option value="${i}" ${rule===i?'selected':''}>${p.name}</option>`).join('')}</select></div>
+ <p>${ok} of ${result.checks.length} checks passed. Switch the rule to compare against fixed expectations.</p>
+ <div class="scroll"><table><thead><tr><th>Evidence</th><th>Expected</th><th>Calculated</th><th>Difference</th></tr></thead><tbody>
+ ${result.checks.map(c=>`<tr><td>${c.label}</td><td>${euro(c.expected)}</td><td>${euro(c.actual)}</td><td class="${c.actual===c.expected?'green':'red'}">${c.actual===c.expected?'✓ Pass':euro(c.actual-c.expected)}</td></tr>`).join('')}</tbody></table></div></section>
+ <div class="panel table"><div class="mono">WORKSPACE &nbsp; / &nbsp; ${test?'V'+version:'PENDING'}</div><h2>${!test?'Decision needed':result.pass?'Ready for review':result.remaining>1?'Still ambiguous':'Rule blocked'}</h2>
+ <p>${test?'Order '+test.input.id+' · '+test.input.a+' of '+test.input.s+' t accepted. Expected '+euro(test.expected)+'.':'No saved answer. Deferred cases cannot open a billing workspace.'}</p>
+ <p>${result.pass?'The selected rule matches these examples. Review its calculated billing fields below.':result.remaining>1?'Several rules still fit. Try a partially accepted delivery and replace the saved answer.':'Check your source records and the billing agreement before changing a decision.'}</p>
+ <button class="primary" id="open" ${result.pass?'':'disabled'}>Open workspace →</button><button class="link" id="return">Return to studio</button></div></div><div id="workspace"></div>`
+ $('select').onchange=e=>{rule=+e.target.value;active=null;verification()}
+ $('#return').onclick=()=>go(0)
+ $('#open').onclick=()=>{if(!verify(rows,test,rule).pass)return;active=rule;log.push({event:'workspace',version,rule:rules[rule].name});workspace();$('#workspace').scrollIntoView({behavior:'smooth'})}
+ $('#export').onclick=()=>download('thread-report.json',{units:'EUR cents and whole tonnes',sources:files,rows,test,policy:rules[rule].name,result,log})
+ if(active===rule&&result.pass)workspace()
+}
+function workspace(){
+ const r=test.input,x=draft(r,rule),schema=[
+  ['Order',r.id],['Docket',r.ref],[rules[rule].basis,x.tonnes+' t'],['Unit rate',euro(r.rate)],['Draft excluding VAT',euro(x.amount)]]
+ $('#workspace').innerHTML=`<div class="grid workspace"><div class="panel table"><div class="mono">GENERATED BILLING WORKSPACE</div><h2>${rules[rule].name}</h2>${schema.map(pair=>line(...pair)).join('')}<button id="saveDraft" class="primary" ${x.amount?'':'disabled'}>Download draft ↓</button></div>
+ <div class="panel table"><div class="mono">DISPUTE QUEUE</div><h2>${x.disputed?'1 open item':'No disputes'}</h2>${line('Disputed',x.disputed+' t')}${line('Unbilled',x.unbilled+' t')}<p>${x.disputed?'Obtain supporting evidence for the disputed quantity. Billing alone does not close this item.':'All signed tonnes accepted.'}</p></div></div>`
+ $('#saveDraft').onclick=()=>{if(x.amount&&active===rule&&verify(rows,test,rule).pass)download('thread-draft.json',{simulation:true,version,policy:rules[rule].name,delivery:r,draft:x,units:'EUR cents and whole tonnes'})}
+}
+function download(name,data){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+start(sample)
