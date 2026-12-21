@@ -25,6 +25,7 @@ function firmView(id=focusOrder){
  ${r.approved?'<strong>Reviewed · '+preview+'</strong>':r.policy===null?'Select agreed terms to review a draft.':action('approve','Approve '+preview)}`}</div>
  <p role="alert" id="firmError"></p><h3>Decision history</h3>
  ${c.events.slice().reverse().filter(e=>e.id===r.id).map(e=>`<p>v${e.revision} · ${safe(e.action)} · ${e.before.a} → ${e.after.a} t · approved total ${euro(e.prior.ready)} → ${euro(e.total.ready)}</p>`).join('')||'No changes yet.'}</article></div></section>`
+ $("#companyTools").insertAdjacentHTML("afterbegin",'<button id="migrate">Import CSV</button>');$("#migrate").onclick=importView; if(c.mapping)termsView(r)
  function run(k,v){
   try{Company.change(c,r.id,k,v,rev);firmView()}catch(e){$('#firmError').textContent=e.message}
  }

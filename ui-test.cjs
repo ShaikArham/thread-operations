@@ -6,7 +6,7 @@ let error
 w.addEventListener('error',e=>error=e.message)
 get('dialog').showModal=function(){this.open=true};get('dialog').close=function(){this.open=false}
 w.HTMLElement.prototype.scrollIntoView=()=>{}
-w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('map.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('interview.js')+'\n'+read('conversation.js')+'\n'+read('builder.js')+'\n'+read('documents.js')+'\n'+read('inbox.js')+'\n'+read('vault.js')+'\n'+read('scenario.js')+'\n'+read('lab.js')+'\n'+read('ask.js')+'\n'+read('home.js')+'\n'+read('company.js')+'\n'+read('desk.js')+'\n'+read('studio.js'))
+w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('map.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('interview.js')+'\n'+read('conversation.js')+'\n'+read('builder.js')+'\n'+read('documents.js')+'\n'+read('inbox.js')+'\n'+read('vault.js')+'\n'+read('scenario.js')+'\n'+read('lab.js')+'\n'+read('ask.js')+'\n'+read('home.js')+'\n'+read('company.js')+'\n'+read('desk.js')+'\n'+read('migrate.js')+'\n'+read('studio.js'))
 click('[data-page="0"]');assert.equal(get('.sum').textContent,'€1,280')
 input('#quantity',9);assert.equal(get('.sum').textContent,'€720')
 click('#find');click('.close');click('#decide');input('#answer','1280');click('form button')
@@ -147,3 +147,9 @@ assert.match(get('.ribbon').textContent,/1,280/)
 input('#tonnes','17');click('[data-act="correct"]');assert.doesNotMatch(get('.ribbon').textContent,/1,280/)
 click('[data-order="104"]');click('[data-act="dispatch"]');click('[data-act="receive"]')
 assert(get('#tonnes'));console.log('Connected company controls passed')
+click('#migrate');assert(get('#commitImport').disabled)
+input('#staging',get('#staging').value.split('\n').filter((_,i)=>i!==4).join('\n'))
+click('#inspectBatch');click('#commitImport');click('[data-order="303"]')
+input('#expectedDraft','1440');click('#ownerTerms .primary');click('[data-act="approve"]')
+assert.match(get('.ribbon').textContent,/1,440/)
+click('#defer');assert(!get('[data-act="approve"]'));console.log('Migration controls passed')

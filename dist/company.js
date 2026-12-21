@@ -2,7 +2,7 @@ const Company=(()=>{
  const E=typeof module==='undefined'?Engine:require('./engine')
  const check=(ok,message)=>{if(!ok)throw Error(message)}
  const clone=x=>JSON.parse(JSON.stringify(x))
- const amount=(r,policy)=>policy===3?Math.round((r.s+r.a)*r.rate/2):E.draft(r,policy).amount
+ const amount=(r,policy)=>policy===4?(r.s-r.a<=2?r.a*r.rate:0):policy===3?Math.round((r.s+r.a)*r.rate/2):E.draft(r,policy).amount
  function create(){
   const customers=[{id:'C01',name:'Canal Civil'},{id:'C02',name:'Harbour Paving'}]
   const orders=E.parse(E.sample).map(({id,ref,s,a,rate},i)=>({
@@ -37,6 +37,7 @@ const Company=(()=>{
    r.slot=value
   }else{
    check(r.stage==='Delivered','Delivery proof required')
+   check(!c.mapping||action==='approve','Review imported terms through the interview')
    if(action==='correct'){
     check(Number.isInteger(value)&&value>=0&&value<=r.s,'Check accepted tonnes')
     r.a=value
