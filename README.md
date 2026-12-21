@@ -2,7 +2,16 @@
 
 Thread is an independent prototype for discovering, testing and applying operational rules. It uses synthetic Irish business records. No affiliation with an ERP provider.
 
-[Open the document demo](https://thread-operations.graciouscardinal64.chatgpt.site/#documents) · [Generate a workspace](https://thread-operations.graciouscardinal64.chatgpt.site/#generate) · [Explore the map](https://thread-operations.graciouscardinal64.chatgpt.site/)
+[Open the document demo](https://thread-operations.graciouscardinal64.chatgpt.site/#documents) · [Generate a workspace](https://thread-operations.graciouscardinal64.chatgpt.site/#generate) · [Explore the map](https://thread-operations.graciouscardinal64.chatgpt.site/#construction)
+
+## Release 12
+
+[Guided tour](https://thread-operations.graciouscardinal64.chatgpt.site/) · [60-second film](https://thread-operations.graciouscardinal64.chatgpt.site/thread.mp4) · [Case study](CASE-STUDY.md) · [Architecture](ARCHITECTURE.md)
+
+- **Saved versions** in Workspaces keeps named snapshots in this browser profile. Restore clears approvals. Delete snapshots before sharing a device.
+- [Simulate a delay](https://thread-operations.graciouscardinal64.chatgpt.site/#simulate) to see a shared resource move the next job, then change the fee or authority limit. All actions and finances are hypothetical.
+- [Ask Thread](https://thread-operations.graciouscardinal64.chatgpt.site/#ask) accepts “Why is L102 blocked?”, “What about L103?” and “What if the limit is 30?” The small on-device statistical language model selects an intent. It cannot execute actions or generate open-ended answers.
+- Click the Thread logo to return to the guided example. Choose €1,280 and try the signed rule in Verification.
 
 ## Start here
 
@@ -44,7 +53,7 @@ Each candidate maps signed and accepted quantities to billable tonnes. Dispute s
 
 dist/studio.js renders the comparison, invoice fields and dispute queue using the selected policy. The answer is a fixed expectation, never calculated by the policy under test. One current decision is supported per import. A replacement increments the version and preserves prior decisions in the export log. Activation requires a decision, a unique surviving policy and agreement with every draft. Missing or contradictory evidence blocks activation. Verification of amount alone cannot certify untested behaviour. The workspace uses fixed templates, not general ERP generation.
 
-No data API, storage or telemetry in the app. Refresh clears state. Downloads contain source data. The browser checks are illustrative, not an authorisation boundary. Production use would require tenant isolation, independent server validation, agreement and evidence versioning, controlled approvals and immutable audit history. No invoice or message is sent. No affiliation with Dubsof.
+No data API or telemetry. Refresh clears unsaved state. Saved versions use local IndexedDB. Downloads contain source data. The browser checks are illustrative, not an authorisation boundary. Production use would require tenant isolation, independent server validation, agreement and evidence versioning, controlled approvals and immutable audit history. No invoice or message is sent. No affiliation with Dubsof.
 
 ## Motivation
 
@@ -84,7 +93,7 @@ Each predefined model declares its vocabulary, fields, resource catalogue, numer
 
 Each record reserves a single resource for an interval with an inclusive start and exclusive end on one fictional day, in whole hours from 06:00 to 20:00. Adjacent reservations are valid. Overlaps block both records, even if a different check already failed. All saves recheck bookings. Editing approved work removes approval. Policy preview evaluates the entire day without mutation and lists status changes. Applying a change withdraws approval for newly blocked records. The simulation requires another approval after a block clears. The model omits setup times, travel, live telemetry, multi-day jobs and actual execution tracking.
 
-The three workspaces have separate in-memory state. Switch between them without losing changes. Refresh or Reset clears them. Export saves the selected workspace's JSON definition, current rows, checks, policy history and simulated approvals. It is an editable local snapshot, not an authenticated audit record.
+The three workspaces have separate in-memory state. Switch between them without losing changes. Refresh or Reset clears unsaved changes. Saved versions remain available. Export saves the selected workspace's JSON definition, current rows, checks, policy history and simulated approvals. It is an editable local snapshot, not an authenticated audit record.
 
 Run `node --test test.cjs operations.test.cjs` for the engine checks. The simulated DOM suite includes all three workspaces, the previous billing and discovery flows, and reset behaviour. See the jsdom instructions above.
 

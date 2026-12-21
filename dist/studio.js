@@ -38,7 +38,7 @@ $('#guide').onclick=()=>page===4?workspaceGuide():modal(`<div class="label">FIEL
 <h3>01 &nbsp; Compare rules</h3><p>In Discovery, load the 12-order example or import an agreement to search for conditional policies. Rule studio compares the three basic policies. Thread joins three CSVs by order and docket. It tests three fixed policies and varies accepted quantities to find a case where they disagree. The studio shows a hypothetical change, leaving records intact.</p>
 <h3>02 &nbsp; Make a decision</h3><p>Move the slider and inspect a policy. Enter the amount you expect independently. The simulation treats this as the owner's answer for one agreement. Defer if you need more information.</p>
 <h3>03 &nbsp; Try to break it</h3><p>Switch policies in Verification. A rule must match every historical draft and the saved answer before you can open a simulated billing workspace. A passing test covers only these examples.</p>
-<p>Use fictional data only. Everything resets on refresh. No real invoice is created. This independent project has no affiliation with an ERP provider.</p>`)
+<p>Use fictional data only. Only explicitly saved versions persist on this device. No real invoice is created. This independent project has no affiliation with an ERP provider.</p>`)
 const truck=`<svg class="truck" viewBox="0 0 220 92" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
 <defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V5" stroke="#90b5ff"/></pattern></defs>
 <path opacity=".5" stroke-dasharray="3 4" d="M4 78H216M8 16H212M25 5V88M193 5V88"/>
@@ -266,3 +266,5 @@ if(location.hash==='#documents'){go(5);Inbox.loadExample()}
 
 if(location.hash==='#simulate')lab()
 if(location.hash==='#ask')askView()
+$('.brand').onclick=()=>home()
+if(!location.hash||location.hash==='#tour')home()
