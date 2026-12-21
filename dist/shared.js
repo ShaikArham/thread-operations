@@ -16,7 +16,7 @@ const TeamRoom=(()=>{
  const role=()=>room.people.find(m=>m.id===room.me).role
  const owner=()=>role()==='Owner'
  const canEdit=()=>owner()||role()==='Dispatch'
- const status=o=>o.approved?'Approved':o.submission?'In review':o.stage
+ const status=o=>o.approved?'Approved':o.submission?'In review':o.returnReason?'Returned':o.stage
  const person=id=>room.book.customers.find(c=>c.id===id).name
  const info=message=>{let node=$('#roomInfo');if(node)node.textContent=message}
  function showCode(code,role){
@@ -52,6 +52,7 @@ const TeamRoom=(()=>{
    if(['book','batch'].includes(body?.action)){selected=room.book.orders.at(-1).id;tab='Orders'}
    if(!room)tab='Orders'
    draw()
+   if(poll)info('Updated · '+safe(room.history[0].action)+(room.history[0].order?' · #'+room.history[0].order:''))
    if(data.invite){showCode(data.invite,body.action==='backup'?'Profile':body.role);delete data.invite}
    else if(body&&room)info('Saved · revision '+room.rev)
   }catch{if(token===generation)info('Connection interrupted. Refresh to check the latest saved version.')}
@@ -82,6 +83,21 @@ const TeamRoom=(()=>{
  function booking(){
   return `<article><h2>Book a delivery</h2><form data-form="book"><label>Customer<select name="customer">${room.book.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></label><label>Truck<select name="truck"><option>T1</option><option>T2</option></select></label>${num('slot','Departure hour',14,6,19)+num('tonnes','Tonnes',20,1,100)+num('rate','Euro per tonne',80,0.01,10000,0.01)}<button class="solid">Book delivery</button></form></article>`
  }
+ function tasks(){
+  const mine=room.book.orders.filter(o=>o.assignee===room.me)
+  const waiting=room.book.orders.filter(o=>!o.assignee&&!o.approved)
+  const list=rows=>rows.map(o=>`<div class="rmLine">${btn('open/'+o.id,'#'+o.id+' · '+person(o.customer))}<span>${status(o)} · ${nextStep(o)}</span></div>`).join('')||'<p>Nothing waiting.</p>'
+  return `<article><h2>Assigned to me</h2>${list(mine)}<h3>Unassigned work</h3>${list(waiting)}</article>`
+ }
+ function nextStep(o){
+  return o.approved?'Complete':o.submission?'Review draft':o.returnReason?'Check return note':o.stage==='Scheduled'?'Dispatch truck':o.stage==='Dispatched'?'Confirm delivery':o.a<o.s?'Verify disputed tonnes':'Prepare draft'
+ }
+ function assignment(o){
+  if(o.approved)return ''
+  const eligible=room.people.filter(m=>o.submission?m.role==='Accounts':['Owner','Dispatch'].includes(m.role))
+  const edit=canEdit()||role()==='Accounts'&&o.submission
+  return `<div class="rmTask"><small>${nextStep(o)} · ${o.assignee?nameOf(o.assignee):'Unassigned'}</small>${o.returnReason?`<q>${safe(o.returnReason)}</q>`:''}${edit&&eligible.length?`<form data-form="assign" class="rmActions"><select aria-label="Assign to" name="target">${eligible.map(m=>`<option value="${m.id}" ${m.id===o.assignee?'selected':''}>${m.role} · ${nameOf(m.id)}</option>`).join('')}</select><button>Assign</button></form>`:''}</div>`
+ }
  function orders(){
   const rows=room.book.orders.slice()
   if(screen==='company')rows.sort((a,b)=>Number(a.stage==='Delivered')-Number(b.stage==='Delivered')||a.slot-b.slot)
@@ -100,7 +116,7 @@ const TeamRoom=(()=>{
   <article id="rmDetail"><small>${status(o)} · ${o.truck} / ${o.slot}:00</small><h2>#${o.id} · ${person(o.customer)}</h2>
   <p>${o.s} t booked · ${euro(o.rate)}/t · Docket ${o.ref}</p>
   ${o.stage==='Delivered'?`<div class="rmBill"><small>${o.a} of ${o.s} t accepted · ${o.approved?'Approved':'Draft'}</small><strong>${hold?'On hold':euro(p.amount)}</strong>${hold?'Resolve the disputed quantity before submitting.':p.evidence[0].id+' · '+p.evidence[0].text}</div>`:''}
-  <div class="rmActions">${actions}</div>
+  <div class="rmActions">${actions}</div>${assignment(o)}
   ${role()==='Viewer'?'<p>Read-only access</p>':'<label>Handover note · Required to return or reopen<input name="note" maxlength="180" placeholder="Use fictional details only"></label>'+btn('note','Add note')}
   <h3>Order history</h3>${events(o.id)}</article></div>`
  }
@@ -140,12 +156,13 @@ const TeamRoom=(()=>{
    selected=lastOrder=o.id
    if(!tabs.includes(tab)&&tab!=='New delivery')tabs.unshift(tab)
   }
+  if(!tabs.includes('Tasks'))tabs.push('Tasks')
   if(room&&canEdit())tabs.push('New delivery')
   const host=$('#roomBody')
   if(!room){host.innerHTML=start();info('');return}
   const o=room.book.orders.find(x=>x.id===selected)
-  const panels={Orders:orders,People:people,Activity:()=>'<article><h2>Recent activity</h2>'+events()+'</article>','New delivery':booking,Evidence:()=>evidence(o),Replay:()=>replay(o),Data:exchange,Tools:tools,Overview:()=>'<div id="sharedMap"></div>'}
-  host.innerHTML=`<div class="rmLine rmMeta"><label>Working order<select id="rmOrder">${room.book.orders.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>#${x.id} · ${person(x.customer)} · ${status(x)}</option>`).join('')}</select></label><small>${role()} · ${nameOf(room.me)} · Revision ${room.rev}</small>${btn('local','Local demo')}</div><div class="rmActions">${tabs.map(t=>btn('tab/'+t,t,t===tab?'solid':'')).join('')}</div>${panels[tab]()}`
+  const panels={Tasks:tasks,Orders:orders,People:people,Activity:()=>'<article><h2>Recent activity</h2>'+events()+'</article>','New delivery':booking,Evidence:()=>evidence(o),Replay:()=>replay(o),Data:exchange,Tools:tools,Overview:()=>'<div id="sharedMap"></div>'}
+  host.innerHTML=`<div class="rmLine rmMeta"><label>Working order<select id="rmOrder">${room.book.orders.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>#${x.id} · ${person(x.customer)} · ${status(x)}</option>`).join('')}</select></label><small>${role()} · ${nameOf(room.me)} · Revision ${room.rev}</small>${btn('local','Local demo')}</div><div class="rmActions">${tabs.map(t=>btn('tab/'+t,t==='Tasks'?t+' · '+room.book.orders.filter(o=>o.assignee===room.me).length:t,t===tab?'solid':'')).join('')}</div>${panels[tab]()}`
   $('#rmOrder').onchange=e=>{selected=e.target.value;draw()}
   if(tab==='Overview')overview(room.book,$('#sharedMap'),selected)
   if(tab==='Replay')runReplay(o)
@@ -163,6 +180,7 @@ const TeamRoom=(()=>{
   root.onsubmit=e=>{
    e.preventDefault()
    const data=Object.fromEntries(new FormData(e.target))
+   if(e.target.dataset.form==='assign')return sync({action:'assign',id:selected,target:data.target})
    if(e.target.dataset.form==='profile')return sync({action:'profile',alias:data.alias})
    if(e.target.dataset.form==='batch'){
     const rows=data.csv.trim().split(/\r?\n/).map(line=>{

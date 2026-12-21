@@ -38,3 +38,7 @@
 #room #rmReplay{margin:20px 0}
 #room #roomInfo:not(:empty){position:sticky;top:68px;z-index:3;background:#fff8e9;border-radius:10px;padding:8px 12px}
 #room #roomInfo:empty{min-height:0}
+#room .rmTask{background:#edf6f1;border-radius:12px;padding:12px 16px;margin:12px 0;overflow-wrap:anywhere}
+#room .rmTask form{margin:6px 0 0}
+#room .rmTask select{flex:1;min-width:120px}
+#room .rmTask q{display:block;margin-top:8px}

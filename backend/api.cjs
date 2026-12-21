@@ -21,6 +21,9 @@ function record(s,user,action,detail={},order=null){
  // Keep a bounded, atomic activity log with the ledger.
  s.history.length=Math.min(250,s.history.length)
 }
+function unassign(s,id){
+ for(const order of s.book.orders)if(order.assignee===id)delete order.assignee
+}
 function change(s,me,input){
  const b=s.book,{action,id,value}=input
  const dispatch=['Owner','Dispatch'].includes(me.role),review=me.role==='Accounts'
@@ -51,6 +54,14 @@ function change(s,me,input){
  valid(note.length<=180,'Keep notes under 181 characters.')
  const submitted=!!o.submission
  const reason=()=>valid(note,'Include a reason for the next person.')
+ if(action==='assign'){
+  requireRole(dispatch||review&&submitted)
+  const member=s.members.find(x=>x.id===input.target)
+  valid(!o.approved&&member&&(submitted?member.role==='Accounts':['Dispatch','Owner'].includes(member.role)),'Choose an eligible teammate.')
+  o.assignee=member.id
+  record(s,me,'Assigned to '+member.id,{note},id)
+  return
+ }
  if(action==='note'){
   requireRole(dispatch||review);reason()
  }else if(['schedule','dispatch','receive','correct'].includes(action)){
@@ -71,6 +82,8 @@ function change(s,me,input){
   valid(o.stage==='Delivered'&&!submitted&&!o.approved,'Only delivered, open orders can be submitted.')
   const p=Contracts.run(o,'clean')
   valid(p.ok&&!(p.policy===2&&o.a<o.s),'Resolve the delivery dispute before billing.')
+  delete o.returnReason
+  o.assignee=s.members.find(m=>m.role==='Accounts')?.id
   o.submission={by:me.id,amount:p.amount,policy:p.policy,agreement:p.evidence[0].id,accepted:o.a}
  }else if(action==='approve'||action==='return'){
   requireRole(review)
@@ -85,6 +98,11 @@ function change(s,me,input){
    b.events=[]
   }
   record(s,me,action,{note,...o.submission,by:me.id,submittedBy:o.submission.by},id)
+  delete o.assignee
+  if(action==='return'){
+   o.returnReason=note
+   o.assignee=s.members.find(m=>m.id===o.submission.by)?.id
+  }
   delete o.submission
   return
  }else valid(false,'Unknown action.')
@@ -138,7 +156,12 @@ async function handle(request,db){
   }else{
   s.invites=s.invites.filter(i=>i!==invite)
   me={id:'M'+(++s.serial),role:invite.role,hash,expires}
-  if(invite.role==='Owner')s.members=s.members.filter(m=>m.role!=='Owner')
+  if(invite.role==='Owner'){
+   const prior=s.members.find(m=>m.role==='Owner')
+   for(const o of s.book.orders)if(o.assignee===prior.id)o.assignee=me.id
+   s.members=s.members.filter(m=>m.role!=='Owner')
+  }
+  if(invite.role==='Accounts')for(const o of s.book.orders)if(o.submission&&!o.assignee)o.assignee=me.id
   s.members.push(me)
   record(s,me,'Joined workspace')
   }
@@ -169,6 +192,7 @@ async function handle(request,db){
   record(s,me,'Signed out')
  }else if(action==='logout'){
   check(me.role!=='Owner',403,'Owners can transfer access or delete the workspace.')
+  unassign(s,me.id)
   s.members=s.members.filter(x=>x!==me)
   record(s,me,'Left workspace')
  }else if(['invite','revoke','delete'].includes(action)){
@@ -190,6 +214,7 @@ async function handle(request,db){
   }else{
    const target=[...s.members,...s.invites].find(x=>x.id===input.target&&x!==me)
    check(target,422,'Select another member or invite.')
+   unassign(s,target.id)
    s.members=s.members.filter(x=>x!==target)
    s.invites=s.invites.filter(x=>x!==target)
    record(s,me,'Revoked '+target.role+' '+(target.until?'code':target.id))
