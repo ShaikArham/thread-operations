@@ -255,3 +255,5 @@ if(location.hash==='#discovery')start(Discovery.fixture(),3)
 else start(sample,location.hash==="#studio"?0:4)
 
 if(location.hash==='#generate')builderView()
+
+if(location.hash==='#interview')launchInterview(Interview.demo)

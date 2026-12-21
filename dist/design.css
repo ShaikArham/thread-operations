@@ -182,3 +182,26 @@ footer{padding-top:16px}
  .graph-labels{letter-spacing:0}
  .sim-foot>div{flex-wrap:wrap}
 }
+.interview-entry{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:10px 0 2px}
+.ops .interview-entry+.switchers{margin-top:4px}
+.interview h1{overflow-wrap:anywhere}
+.interview .ask{padding:clamp(18px,3vw,36px)}
+.ask h2{margin:18px 0 12px;font-size:clamp(23px,2.6vw,33px);line-height:1.24}
+.ask blockquote{margin:7px 0;padding:9px 14px;border-left:3px solid #7bb7a8;background:#f3f8f6;font-size:14px;overflow-wrap:anywhere}
+.ask form{margin:22px 0}
+.ask .answer-choice{display:block;width:100%;margin-bottom:10px;text-align:left;padding:16px 42px 16px 18px;font-size:16px;position:relative;overflow-wrap:anywhere}
+.answer-choice:after{content:'→';position:absolute;right:17px;top:calc(50% - 12px);color:var(--blue)}
+.answer-choice small{display:block;color:var(--muted);font-size:13px;margin-top:5px}
+.ask .answer-choice:hover{border-color:var(--blue);background:#effaf6}
+.ask label{display:block;margin:10px 0}
+.ask input,.ask select{display:block;width:100%;margin:7px 0;padding:11px 12px;border:1px solid #bdccc8;border-radius:9px}
+.ask .primary{margin-top:14px}
+#replyError{color:#a53622}
+.answered{border-top:1px solid var(--line);padding:10px 0}
+.answered p{margin:0}
+.answered button{text-align:left;overflow-wrap:anywhere}
+.interview .outline h3{margin-top:22px}
+.interview .outline .detail b{max-width:65%}
+.interview .outline p:last-child{border-top:1px solid var(--line);font-size:12px;padding-top:12px}
+@media(min-width:871px){.interview .outline{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto}}
+@media(max-width:620px){.interview-entry span{display:none}.interview-entry{padding:0}.interview-entry .link{width:100%;text-align:left}.ask input,.ask select{font-size:16px}}

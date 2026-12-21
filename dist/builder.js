@@ -10,7 +10,7 @@ function builderView(){
  <textarea id="brief" spellcheck="false" maxlength="1600" placeholder="Describe a fictional company, its resources and one policy."></textarea>
  <div class="examples"><span>Try</span>${choices}<button id="empty">Clear</button></div>
  <p>Use fictional data only. This local parser recognises specific English phrases. You can fill missing fields during review.</p>
- <button class="primary" id="readBrief">Review business rules →</button></section>
+ <button class="primary" id="askBrief">Start guided onboarding →</button><button class="link" id="readBrief">Review business rules directly</button></section>
  <section class="panel table"><div class="mono">LIVE OUTLINE</div><div id="outline" aria-live="polite"></div><details><summary>Supported phrases</summary><p>Use short sentences. Start with “Name in City runs 3 ovens.” Add “We schedule bakes” and “Each oven holds 120 loaves” or a capacity per hour. Use “must be at least” or “must not exceed” with a whole number and unit. Add “Require” for each check.</p></details></section></div></section>`
  const brief=$('#brief')
  function update(){
@@ -18,21 +18,18 @@ function builderView(){
   const {values:v,conflicts,warnings}=Compiler.extract(description)
   $('#outline').innerHTML=`<h2>${safe(v.company||'New business')}</h2>${line('Location',safe(v.location||'—'))}${line('Resource',safe([v.resource,v.count?'× '+v.count:''].filter(Boolean).join(' ')||'—'))}${line('Schedule',safe(v.item||'—'))}${line('Capacity',safe(v.capacity?v.capacity+' '+v.unit+(v.mode==='hour'?'/h':''):'—'))}${line('Rule',safe(v.metric?[v.metric,v.direction,v.limit,v.measure].join(' '):'—'))}${line('Confirmations',v.checks.length)}
   <p>${conflicts.length+warnings.length?'Some details need review.':'Check each value before generating a workspace.'}</p>`
-  $('#readBrief').disabled=!description.trim()
+  $('#askBrief').disabled=$('#readBrief').disabled=!description.trim()
  }
  brief.value=description;brief.oninput=update;update()
  all('[data-example]').forEach((b,i)=>b.onclick=()=>{brief.value=Compiler.examples[i][1];update()})
  $('#empty').onclick=()=>{brief.value='';update();brief.focus()}
- $('#readBrief').onclick=reviewDefinition
+ $('#askBrief').onclick=()=>launchInterview(description)
+ $('#readBrief').onclick=()=>reviewDefinition()
  $('#backOps').onclick=showWorkspaces
 }
-function reviewDefinition(){
- const {values:v,sources,warnings,conflicts}=Compiler.extract(description)
- const spec=[
-  ['company','Business name'],['location','Location'],['item','Activity, singular'],['resource','Resource, singular'],
-  ['count','Number of resources',1,30],['capacity','Capacity per resource',1,100000],['unit','Capacity unit'],['mode','Capacity basis',{slot:'Per booking',hour:'Per hour'}],
-  ['metric','Measurement'],['direction','Requirement',{'<=':'At most (≤)','>=':'At least (≥)'}],['limit','Threshold',-9999,9999],['measure','Measurement unit']
- ]
+function reviewDefinition(session){
+ const {values:v,sources,warnings,conflicts}=session?Interview.resolved(session):Compiler.extract(description)
+ const spec=Interview.spec
  const field=([key,label,range,max])=>{
   const val=v[key]??''
   const control=typeof range==='object'?`<select name="${key}" required><option value="">Select…</option>${Object.entries(range).map(([k,name])=>`<option value="${safe(k)}" ${val===k?'selected':''}>${name}</option>`).join('')}</select>`:
@@ -49,7 +46,7 @@ function reviewDefinition(){
  <h3>Operating rule</h3><div class="form-pair">${spec.slice(8).map(field).join('')}</div>
  <label>Required checks · one per line, up to six<textarea name="checks" placeholder="Optional confirmation">${safe(v.checks.join('\n'))}</textarea></label>
  </form>
- <section class="panel table"><div class="mono">GENERATED PREVIEW</div><div id="plan" aria-live="polite"></div>
+ <section class="panel table"><div class="mono">GENERATED PREVIEW</div><div id="plan" aria-live="polite"></div>${session?'<div id="replay"></div><button id="reviewAnswers" class="link">Review interview answers ↗</button>':''}
  <details><summary>Trace fields to source</summary><p>${safe(description)}</p>
  ${Object.entries(sources).map(([key,text])=>`<p><b>${safe(spec.find(f=>f[0]===key)?.[1]||key)}</b><br>${safe(text)}</p>`).join('')||'<p>No phrases matched. Use the review fields to supply all values.</p>'}
  </details>
@@ -70,20 +67,28 @@ function reviewDefinition(){
  }
  function update(){
   $('#generate').disabled=true
+  if(session)$('#replay').innerHTML=''
   try{
    const m=build(),s=ops.create(m),checks=ops.evaluate(s)
    $('#plan').innerHTML=`<h2>${m.board}</h2><p>${m.company} · ${m.resources.length} × ${m.resource}</p>${line('Capacity each',m.resources[0][2]+' '+m.unit)}${line(m.policy[0],m.policy[1]+' '+m.policy[2])}${line('Checks per job',m.guards.length+1)}
    <div class="preview-jobs">${checks.map((c,i)=>line(s.rows[i].name,badge(c.status))).join('')}</div>`
+   if(session){
+    const checks=Interview.replay(session,m)
+    $('#replay').innerHTML=checks.length?'<h3>Interview tests</h3>'+checks.map(t=>'<p class="'+(t.pass?'green':'notice')+'">'+safe(t.question)+'<br>Answer · '+(t.expected?'Yes':'No')+' · '+(t.pass?'Passed':t.actual===null?'Units or context changed':'Rule disagrees')+'</p>').join(''):''
+    if(checks.some(t=>!t.pass))return
+   }
    $('#generate').disabled=!accept.checked
   }catch(e){$('#plan').innerHTML='<p class="notice">'+safe(e.message)+'</p>'}
  }
  form.oninput=()=>{accept.checked=false;update()}
  accept.onchange=update
  $('#editText').onclick=builderView
+ if(session)$('#reviewAnswers').onclick=()=>conversation(session)
  form.onsubmit=e=>{
   e.preventDefault();update()
   if($('#generate').disabled)return
   const m=build()
+  if(session)m.interview={answers:session.steps.map(({question,summary})=>({question,summary})),tests:Interview.replay(session,m)}
   companies.push({...ops.create(m),selected:m.prefix+'102'})
   sector=companies.length-1
   description=Compiler.examples[0][1]

@@ -82,6 +82,11 @@ const MapView=(()=>{
    const impactText=preview?'Preview · '+(changes.length?changes.map(c=>c.id+' → '+c.to).join(' · '):'No status changes'):'Move the slider to preview a policy change.'
    $('#discard').disabled=$('#commitLimit').disabled=!preview
    $('#consequences').textContent=impactText+(withdrawals.length?' · Withdraws approval for '+withdrawals.map(x=>x.id).join(', '):'')
+   const blocked=ops.conflicts(s,limit)
+   if(blocked.length){
+    $('#commitLimit').disabled=true
+    $('#consequences').textContent='Conflicts with the interview · '+blocked[0].question+' Answer: '+(blocked[0].expected?'Yes':'No')
+   }
    if($('#tryLimit'))$('#tryLimit').hidden=preview
    $('#discard').hidden=!preview
    $('.network').classList.toggle('previewing',preview)

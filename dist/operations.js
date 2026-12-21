@@ -86,7 +86,14 @@ const Operations=(()=>{
   s.approved.push(id)
   s.history.push({event:s.model.done,id,version:s.version})
  }
+ function conflicts(s,limit){
+  return (s.model.interview?.tests||[]).filter(t=>{
+   const passed=evaluate(s,limit,[t.booking])[0].issues.length===0
+   return passed!==t.expected
+  })
+ }
  function revise(s,limit){
+  if(conflicts(s,limit).length)throw Error('Policy contradicts a confirmed interview example.')
   const changes=impact(s,limit)
   if(limit===s.limit)return
   const removed=s.approved.filter(id=>changes.some(x=>x.id===id))
@@ -94,6 +101,6 @@ const Operations=(()=>{
   s.history.push({event:'limit changed',from:s.limit,to:limit,changes,removed,version:++s.version})
   s.limit=limit
  }
- return {models,create,evaluate,impact,save,approve,revise}
+ return {models,create,evaluate,impact,save,approve,revise,conflicts}
 })()
 if(typeof module!=='undefined')module.exports=Operations

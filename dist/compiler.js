@@ -17,8 +17,10 @@ const Compiler=(()=>{
  const validLabel=s=>typeof s==='string'&&/^[\p{L}\p{N}°%][\p{L}\p{M}\p{N}°% &'’()_+/-]*$/u.test(s)
  const labels={company:'Business',location:'Location',resource:'Resource',item:'Activity',unit:'Capacity unit',metric:'Measurement',measure:'Measurement unit'}
  function extract(text){
-  const values={checks:[],mode:'slot'},sources={},warnings=[],conflicts=[]
+  const values={checks:[],mode:'slot'},sources={},warnings=[],conflicts=[],claims={}
   function set(key,value,source){
+   const list=claims[key]??=[]
+   if(!list.some(c=>String(c.value).toLowerCase()===String(value).toLowerCase()))list.push({value,source})
    if(sources[key]&&String(values[key]).toLowerCase()!==String(value).toLowerCase()){
     conflicts.push((labels[key]||key)+' has conflicting values: '+values[key]+' / '+value)
     values[key]=''
@@ -73,7 +75,7 @@ const Compiler=(()=>{
    if(/\d\.\d/.test(sentence))warnings.push(sentence)
    else parsePart(sentence,sentence)
   }
-  return {values,sources,warnings,conflicts}
+  return {values,sources,warnings,conflicts,claims}
  }
  function compile(input,index=1){
   const cfg={...input}
@@ -102,6 +104,6 @@ const Compiler=(()=>{
   })
   return {key,title:item,company,location,board:item+' schedule',item,prefix,resource,action:'Approve '+item.toLowerCase(),done:'Approved',icon:'M4 5h24v23H4ZM4 12h24M12 12v16m6-8 3 3 5-6',resources,unit:unit+(hourly?'/h':''),fields,policy,guards,seed,definition:cfg}
  }
- return {examples,extract,compile}
+ return {examples,extract,compile,validLabel}
 })()
 if(typeof module!=='undefined')module.exports=Compiler

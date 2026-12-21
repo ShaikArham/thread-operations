@@ -25,7 +25,7 @@ function showWorkspaces(){
  main.innerHTML=`
  <section class="ops">
 
- <div class="switchers">${companies.map(({model:t},i)=>`<button data-sector="${i}" aria-pressed="${sector===i}"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="${t.icon}"/></svg><span><b>${t.title}</b><small>${t.company}</small></span></button>`).join('')}<button id="buildNew"><span aria-hidden="true">＋</span> Generate workspace</button></div>
+ <div class="interview-entry"><span>New business? Start with a short description.</span><button class="link" id="tryInterview">Try guided onboarding →</button></div><div class="switchers">${companies.map(({model:t},i)=>`<button data-sector="${i}" aria-pressed="${sector===i}"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="${t.icon}"/></svg><span><b>${t.title}</b><small>${t.company}</small></span></button>`).join('')}<button id="buildNew"><span aria-hidden="true">＋</span> Generate workspace</button></div>
  <div class="heading"><div><div class="label"><i></i> ${m.company} &nbsp; / &nbsp; ${m.location} &nbsp; · &nbsp; Synthetic</div><h1>${m.board}</h1></div>
  <div class="op-actions"><button id="policy">${policy} · ${s.limit} ${unit} ↗</button><button class="primary" id="addRow">+ Add ${m.item.toLowerCase()}</button></div></div>
  <div class="grid">
@@ -39,6 +39,7 @@ function showWorkspaces(){
  </section>
  <section class="panel details"></section>
  </div><p class="opsNote">Simulation only · One day, local time · Policy v${s.version} · <button class="link" id="helpOps">How it works ↗</button></p></section>`
+ $('#tryInterview').onclick=()=>launchInterview(Interview.demo)
  $('#buildNew').onclick=()=>builderView()
  all('[data-sector]').forEach((b,i)=>b.onclick=()=>{sector=i;showWorkspaces()})
  $('#showMap').onclick=()=>{mapMode=true;showWorkspaces()}
@@ -80,7 +81,9 @@ function editPolicy(s){
   slider.style.setProperty('--pos',(limit-min)*100/(max-min)+'%')
   $('#newLimit').textContent=limit+' '+unit
   $('#impact').innerHTML=`<h3>${changes.length} status changes</h3>`+changes.map(x=>line(x.id,x.from+' → '+x.to)).join('')+'<p>Newly blocked work loses its approval. Clearing a block still requires a person to approve.</p>'
-  $('#applyPolicy').disabled=limit===s.limit
+  const blocked=ops.conflicts(s,limit)
+  if(blocked.length)$('#impact').innerHTML+=blocked.map(t=>'<p class="notice">Conflicts with the interview · '+safe(t.question)+' Answer: '+(t.expected?'Yes':'No')+'</p>').join('')
+  $('#applyPolicy').disabled=limit===s.limit||blocked.length>0
  }
  slider.oninput=update;update()
  $('#applyPolicy').onclick=()=>{ops.revise(s,Number(slider.value));dialog.close();showWorkspaces()}
