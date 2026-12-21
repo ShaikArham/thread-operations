@@ -1,0 +1,10 @@
+const test=require('node:test'),a=require('node:assert/strict'),T=require('./dist/team')
+test('readiness, asset custody and least privilege',()=>{
+ const t=T.create(),doIt=(k,v)=>T.act(t,'EMP-02',k,v)
+ a.throws(()=>doIt('issue','LT-11'));a.throws(()=>doIt('approve'));a.throws(()=>doIt('switch'))
+ doIt('issue','LT-12');doIt('account');doIt('training');doIt('approve');doIt('switch')
+ a.equal(T.can(t,'dispatch'),true);a.equal(T.can(t,'finance'),false)
+ doIt('leave');a.equal(T.can(t,'dispatch'),false);a.throws(()=>doIt('account'))
+ a.equal(t.people[1].device,'LT-12');doIt('return')
+ a.equal(t.people[1].device,null);a.equal(t.events[4].after.device,'LT-12')
+})

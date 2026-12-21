@@ -269,3 +269,4 @@ if(location.hash==='#ask')askView()
 $('.brand').onclick=()=>home()
 if(!location.hash||location.hash==='#tour')home()
 if(location.hash==='#company')firmView()
+if(location.hash==='#team'){firmView();teamView()}

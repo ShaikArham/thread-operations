@@ -1,5 +1,5 @@
 let firm=Company.create(),focusOrder='103'
-function resetFirm(){firm=Company.create();focusOrder='103'}
+function resetFirm(){roster=Team.create();firm=Company.create();focusOrder='103'}
 function firmView(id=focusOrder){
  page=-2
  all('nav button').forEach(b=>b.setAttribute('aria-current','false'))
@@ -26,8 +26,9 @@ function firmView(id=focusOrder){
  <p role="alert" id="firmError"></p><h3>Decision history</h3>
  ${c.events.slice().reverse().filter(e=>e.id===r.id).map(e=>`<p>v${e.revision} · ${safe(e.action)} · ${e.before.a} → ${e.after.a} t · approved total ${euro(e.prior.ready)} → ${euro(e.total.ready)}</p>`).join('')||'No changes yet.'}</article></div></section>`
  $("#companyTools").insertAdjacentHTML("afterbegin",'<button id="migrate">Import CSV</button>');$("#migrate").onclick=importView; if(c.mapping)termsView(r)
+ teamPanel()
  function run(k,v){
-  try{Company.change(c,r.id,k,v,rev);firmView()}catch(e){$('#firmError').textContent=e.message}
+  try{const dispatch=['dispatch','receive'].includes(k);if(dispatch&&!Team.can(roster,'dispatch'))throw Error('Dispatch access required');Company.change(c,r.id,k,v,rev);c.events.at(-1).actor=dispatch?roster.actor:'Reviewer';firmView()}catch(e){$('#firmError').textContent=e.message}
  }
  all('[data-order]').forEach(b=>b.onclick=()=>firmView(b.dataset.order))
  all('[data-act]').forEach(b=>b.onclick=()=>run(b.dataset.act,$('#tonnes')?.valueAsNumber??$('#slot')?.valueAsNumber))
