@@ -1,0 +1,28 @@
+#room{max-width:1120px;margin:20px auto;color:#102f30;line-height:1.55}
+#room h1{font-size:clamp(34px,4vw,54px);letter-spacing:-.055em;margin:4px 0}
+#room h2{font-size:23px;margin:8px 0 16px;letter-spacing:-.03em}
+#room h3{margin:26px 0 8px;font-size:17px}
+#room small{display:block;color:#48726f;font-size:12px;font-weight:700;letter-spacing:.025em}
+#room p{color:#486160;font-size:14px;margin:10px 0 20px}
+#room article{background:#fff;border:1px solid #d5e4dd;padding:clamp(16px,2.4vw,32px);border-radius:22px;min-width:0;box-shadow:0 12px 28px #133b3510;scroll-margin-top:90px}
+#room article img{width:120px;height:86px;object-fit:contain}
+.rmSplit{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.rmSplit.ledger{grid-template-columns:minmax(245px,1fr) 2fr}
+.rmActions,.rmLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.rmLine{justify-content:space-between}
+#room button{border:1px solid #cddfda;padding:10px 14px;min-height:44px;background:white;color:#17453f;border-radius:12px;font-size:14px;font-weight:700;transition:background .2s,transform .2s}
+#room button:hover,#room .chosen{background:#d9f7e9;transform:translateY(-1px)}
+#room .solid{background:#114840;color:white}
+#room .solid:hover{background:#186356}
+#room .danger{color:#a03933}
+#room label{display:block;color:#43605b;font-size:13px;font-weight:700;margin:10px 0}
+#room input,#room select,#roomCode{display:block;width:100%;margin:5px 0;padding:12px;border:1px solid #bdd4cc;background:#fbfdfc;color:#153932;border-radius:10px;font-size:16px}
+#room .rmActions label{width:132px}
+#room .rmList{max-height:70vh;overflow:auto}
+#room .rmList button{text-align:left;display:block;width:100%;margin-top:7px;line-height:1.7}
+.rmBill{background:#102f30;color:#d4ede6;padding:20px;border-radius:16px;font-size:14px}
+#room .rmBill small{color:#a5e8cf}
+.rmBill strong{display:block;font-size:34px;color:white;margin-bottom:8px}
+.rmEvent{border-top:1px solid #e1ece6;padding:14px 0;overflow-wrap:anywhere}
+#roomInfo{min-height:24px;color:#88501e;font-size:14px}
+@media(max-width:800px){.rmSplit,.rmSplit.ledger{grid-template-columns:minmax(0,1fr)}#room .rmList{max-height:238px}#room .rmActions button{padding:9px 10px}#room{margin:12px auto}}

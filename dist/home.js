@@ -93,7 +93,7 @@ function renderContext(route){
  [['workspaces','Workspaces'],['ask','Ask Thread'],['simulate','Delay model'],['interview','Interview'],['generate','Builder']],
  [['data','Data tools'],['import','Import'],['documents','Documents']]]
  const group=groups.find(a=>a.some(([key])=>key===route))
- const title=linked?'Operations':journeyPaths.includes(route)?'Guided example':group===groups[0]?'Rule analysis':group===groups[1]?'Workspace lab':group===groups[2]?'Data tools':route==='about'?'About Thread':'Tools'
+ const title=route==='shared'?'Team room':linked?'Operations':journeyPaths.includes(route)?'Guided example':group===groups[0]?'Rule analysis':group===groups[1]?'Workspace lab':group===groups[2]?'Data tools':route==='about'?'About Thread':'Tools'
  el.innerHTML=`<div class="bridgeTop"><div><button id="crumbHome">Overview</button> / ${title}</div>${['about','deliveries','classic'].includes(route)?'':filmPair()}</div>
  ${linked?`<div class="connection"><div class="activeOrder"><select id="linkedOrder" aria-label="Current order">${firm.orders.map(o=>`<option value="${safe(o.id)}">#${safe(o.id)} · ${safe(firm.customers.find(x=>x.id===o.customer).name)}</option>`).join('')}</select><span id="contextState"></span></div>
  <div class="crosslinks">${links.map(([key,label,icon])=>`<button data-hop="${key}" aria-pressed="${key===route}"><img alt="" src="art-${icon}.svg">${label}</button>`).join('')}</div></div>`:
@@ -287,10 +287,11 @@ function reflectScreen(route){
  document.title='Thread · '+(main.querySelector('h1')?.textContent||route)
 }
 function navigate(route,write=true){
+ TeamRoom.stop()
  if(dialog.open)dialog.close()
  if(write&&location.hash.slice(1)!==route&&['http:','https:'].includes(location.protocol))history.pushState(null,'',route?'#'+route:location.pathname+location.search)
  toggleRail(false)
- const current=route==='import'?'data':['','orders','rules','data','deliveries','company','documents','team','activity','about','import'].includes(route)?route:'lab'
+ const current=route==='import'?'data':['','shared','orders','rules','data','deliveries','company','documents','team','activity','about','import'].includes(route)?route:'lab'
  all('.sections a').forEach(el=>el.setAttribute('aria-current',el.dataset.route===current?'page':'false'))
  const title=$('.sections [aria-current=page]')?.textContent||'Delivery desk'
  document.title='Thread · '+title
@@ -305,7 +306,7 @@ function navigate(route,write=true){
   go(n)
   if(n===5&&!Inbox.hasFiles())Inbox.loadExample()
  }else{
-  const views=new Map([['',overview],['rules',rulePage],['orders',reviewPage],['data',transferPage],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
+  const views=new Map([['shared',TeamRoom.view],['',overview],['rules',rulePage],['orders',reviewPage],['data',transferPage],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
   ;(views.get(route)||overview)()
  }
  }finally{routeInProgress=false}
