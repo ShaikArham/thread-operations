@@ -41,6 +41,7 @@ async function run(browser,width,height){
   await check('orders')
   await click('#compareCustomer')
   await text('#replayReport',/[+]€160/)
+  await text('[data-inspect="103"]',/16 of 20 t/)
   await check('rules')
   await page.selectOption('#proposal','3')
   await text('#replayReport',/3 . 3/)
