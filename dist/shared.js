@@ -20,7 +20,7 @@ const TeamRoom=(()=>{
  const person=id=>room.book.customers.find(c=>c.id===id).name
  const info=message=>{let node=$('#roomInfo');if(node)node.textContent=message}
  function showCode(code,role){
-  modal(`<h2>${role} access</h2><p>${role==='Owner'?'Keep this recovery code private. Using it in another browser removes your owner access here. Valid for 30 days.':'Give this code only to the intended teammate. Open Team room in a different browser or device to join within 24 hours.'} Visible once, usable once.</p><input aria-label="Private code" id="roomCode" readonly value="${safe(code)}"><button id="copyAccess" class="primary">Copy code</button>`)
+  modal(`<h2>${role} access</h2><p>${role==='Profile'?'Store this sign-in code privately. Using it restores your seat and ends the previous session. Valid for 30 days.':role==='Owner'?'Keep this recovery code private. Using it in another browser removes your owner access here. Valid for 30 days.':'Give this code only to the intended teammate. Open Team room in a different browser or device to join within 24 hours.'} Visible once, usable once.</p><input aria-label="Private code" id="roomCode" readonly value="${safe(code)}"><button id="copyAccess" class="primary">Copy code</button>`)
   $('#copyAccess').onclick=async e=>{
    try{await navigator.clipboard.writeText(code);e.target.textContent='Copied'}
    catch{$('#roomCode').select();e.target.textContent='Selected for copying'}
@@ -52,23 +52,31 @@ const TeamRoom=(()=>{
    if(['book','batch'].includes(body?.action)){selected=room.book.orders.at(-1).id;tab='Orders'}
    if(!room)tab='Orders'
    draw()
-   if(data.invite){showCode(data.invite,body.role);delete data.invite}
+   if(data.invite){showCode(data.invite,body.action==='backup'?'Profile':body.role);delete data.invite}
    else if(body&&room)info('Saved · revision '+room.rev)
   }catch{if(token===generation)info('Connection interrupted. Refresh to check the latest saved version.')}
   finally{if(token===generation){busy=polling=false;$('#room').inert=false}}
  }
  function start(){
   return `<div class="rmSplit"><article><img src="art-truck.svg" alt=""><h2>Run a delivery together</h2><p>Start with four fictional orders. Send a draft to Accounts, review the agreement on another device and see the decision here.</p>${btn('create','Create workspace','solid')}<p>Saved separately from the local demo. Keep your browser cookie and generate a recovery code in People.</p></article>
-  <article><img src="art-check.svg" alt=""><h2>Join a teammate</h2><form data-form="join"><label>One-use invitation<input required name="invite" autocomplete="off" type="password" placeholder="Paste private code"></label><button>Join workspace</button></form><p>Each browser profile holds one seat for up to 30 days between visits. Anyone with the code can claim it.</p></article></div>`
+  <article><img src="art-check.svg" alt=""><h2>Join a teammate</h2><form data-form="join"><label>Invitation or sign-in code<input required name="invite" autocomplete="off" type="password" placeholder="Paste private code"></label><button>Join workspace</button></form><p>Each browser profile holds one seat for up to 30 days per sign-in. Anyone with the code can claim it.</p></article></div>`
+ }
+ function nameOf(id){
+  const m=room.people.find(m=>m.id===id)
+  return m?.alias?safe(m.alias)+' · '+id:id
  }
  function people(){
-  return `<article><h2>Workspace access</h2>${room.people.map(m=>`<div class="rmLine"><b>${m.role} · ${m.id}${m.id===room.me?' · You':''}</b>${owner()&&m.id!==room.me?btn('revoke/'+m.id,'Remove'):''}</div>`).join('')}
+  const mine=room.people.find(m=>m.id===room.me)
+  return `<article><h2>Workspace access</h2>${room.people.map(m=>`<div class="rmLine"><b>${m.role} · ${m.id}${m.alias?' · '+safe(m.alias):''}${m.id===room.me?' · You':''}</b>${owner()&&m.id!==room.me?btn('revoke/'+m.id,'Remove'):''}</div>`).join('')}
+  <h3>My profile</h3><form data-form="profile"><label>Fictional alias<input name="alias" maxlength="24" minlength="2" required value="${safe(mine.alias||'')}" placeholder="Yard lead"></label><button>Save alias</button></form>
+  <p>${room.expires?'Session expires '+time(room.expires)+'. ':''}A sign-in code restores this seat on another device. Generating one replaces your previous code. Keep it private.</p>
+  <div class="rmActions">${btn('backup','Create sign-in code')}${room.backupUntil>Date.now()?btn('lock','Sign out'):''}</div>
   ${owner()?`<h3>Invite a teammate</h3><p>Dispatch manages deliveries. Accounts approves or returns drafts. Viewers can read orders and notes.</p><div class="rmActions">${['Accounts','Dispatch','Viewer'].map(r=>btn('invite/'+r,'Invite '+r)).join('')}</div>
   ${room.invites.map(i=>`<div class="rmLine">${i.role} code expires ${time(i.until)}${btn('revoke/'+i.id,'Cancel code')}</div>`).join('')}
   <h3>Owner recovery</h3><p>Generate one private backup code before clearing cookies. Replacing it cancels any previous code. Using it moves ownership to that browser.</p><div class="rmActions">${btn('invite/Owner','Generate recovery code')+btn('delete','Delete workspace','danger')}</div>`:btn('logout','Leave workspace')}</article>`
  }
  function events(id){
-  return room.history.filter(x=>!id||x.order===id).map(x=>`<div class="rmEvent"><small>${time(x.at)} · ${x.role} ${x.by}</small><div>${x.order&&!id?btn('open/'+x.order,'#'+x.order):''} <b>${safe(x.action)}</b> ${x.amount!=null?euro(x.amount):''} ${x.action==='correct'?x.old+' → '+x.accepted+' t':''} ${x.cleared?' · Approval cleared':''}</div>${x.note?`<q>${safe(x.note)}</q>`:''}</div>`).join('')||'<p>No activity yet.</p>'
+  return room.history.filter(x=>!id||x.order===id).map(x=>`<div class="rmEvent"><small>${time(x.at)} · ${x.role} ${nameOf(x.by)}</small><div>${x.order&&!id?btn('open/'+x.order,'#'+x.order):''} <b>${safe(x.action)}</b> ${x.amount!=null?euro(x.amount):''} ${x.action==='correct'?x.old+' → '+x.accepted+' t':''} ${x.cleared?' · Approval cleared':''}</div>${x.note?`<q>${safe(x.note)}</q>`:''}</div>`).join('')||'<p>No activity yet.</p>'
  }
  const num=(key,label,value,min,max,step=1)=>`<label>${label}<input required type="number" name="${key}" value="${value}" min="${min}" max="${max}" step="${step}"></label>`
  function booking(){
@@ -137,7 +145,7 @@ const TeamRoom=(()=>{
   if(!room){host.innerHTML=start();info('');return}
   const o=room.book.orders.find(x=>x.id===selected)
   const panels={Orders:orders,People:people,Activity:()=>'<article><h2>Recent activity</h2>'+events()+'</article>','New delivery':booking,Evidence:()=>evidence(o),Replay:()=>replay(o),Data:exchange,Tools:tools,Overview:()=>'<div id="sharedMap"></div>'}
-  host.innerHTML=`<div class="rmLine rmMeta"><label>Working order<select id="rmOrder">${room.book.orders.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>#${x.id} · ${person(x.customer)} · ${status(x)}</option>`).join('')}</select></label><small>${role()} · ${room.me} · Revision ${room.rev}</small>${btn('local','Local demo')}</div><div class="rmActions">${tabs.map(t=>btn('tab/'+t,t,t===tab?'solid':'')).join('')}</div>${panels[tab]()}`
+  host.innerHTML=`<div class="rmLine rmMeta"><label>Working order<select id="rmOrder">${room.book.orders.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>#${x.id} · ${person(x.customer)} · ${status(x)}</option>`).join('')}</select></label><small>${role()} · ${nameOf(room.me)} · Revision ${room.rev}</small>${btn('local','Local demo')}</div><div class="rmActions">${tabs.map(t=>btn('tab/'+t,t,t===tab?'solid':'')).join('')}</div>${panels[tab]()}`
   $('#rmOrder').onchange=e=>{selected=e.target.value;draw()}
   if(tab==='Overview')overview(room.book,$('#sharedMap'),selected)
   if(tab==='Replay')runReplay(o)
@@ -155,6 +163,7 @@ const TeamRoom=(()=>{
   root.onsubmit=e=>{
    e.preventDefault()
    const data=Object.fromEntries(new FormData(e.target))
+   if(e.target.dataset.form==='profile')return sync({action:'profile',alias:data.alias})
    if(e.target.dataset.form==='batch'){
     const rows=data.csv.trim().split(/\r?\n/).map(line=>{
      const [customer,truck,h,t,r,...extra]=line.split(',').map(v=>v.trim())
@@ -187,7 +196,7 @@ const TeamRoom=(()=>{
     return
    }
    if(stale)return info('Refresh before saving. Copy any unsaved text first.')
-   const warning={delete:'Permanently delete all shared orders and access for everyone?',logout:'Leave this room? You will need a new code.',revoke:'Remove this access immediately?',approve:'Approve this draft for the shared ledger?'}
+   const warning={lock:'Have you saved your private sign-in code? This will end your session.',delete:'Permanently delete all shared orders and access for everyone?',logout:'Leave this room? You will need a new code.',revoke:'Remove this access immediately?',approve:'Approve this draft for the shared ledger?'}
    if(warning[action]&&!confirm(warning[action]))return
    sync({action,id:selected,role:arg,target:arg,note:root.querySelector('[name=note]')?.value,value:root.querySelector('[name=value]')?.valueAsNumber})
   }

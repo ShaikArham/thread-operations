@@ -13,8 +13,8 @@ function reply(data,session,status=200){
 }
 function view(state,me,rev){
  const {members,invites,book,history}=state
- const people=members.map(({id,role})=>({id,role}))
- return {rev,me:me.id,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
+ const people=members.map(({id,role,alias})=>({id,role,alias}))
+ return {rev,me:me.id,backupUntil:me.backup?.until,expires:me.expires,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
 }
 function record(s,user,action,detail={},order=null){
  s.history.unshift({at:Date.now(),by:user.id,role:user.role,action,order,...detail})
@@ -104,7 +104,7 @@ async function handle(request,db){
   try{input=JSON.parse(body)}catch{check(false,400,'Invalid JSON.')}
   check(input&&typeof input.action==='string',400,'Action required.')
  }
- const {action}=input,now=Date.now()
+ const {action}=input,now=Date.now(),expires=now+30*DAY
  const id=action==='create'?key():action==='join'?String(input.invite||'').split('.')[0]:raw.split('.')[0]
  if(!/^[a-f0-9]{32}$/.test(id)){
   if(action==='logout')return reply({},'')
@@ -114,7 +114,7 @@ async function handle(request,db){
  const hash=await digest(secret)
  if(action==='create'){
   check(!raw,409,'Leave the current workspace first.')
-  const me={id:'M1',role:'Owner',hash}
+  const me={id:'M1',role:'Owner',hash,expires}
   const s={book:Company.create(),members:[me],invites:[],history:[],serial:1}
   record(s,me,'Workspace created')
   await db.prepare('INSERT INTO thread_spaces(id,revision,state,updated) VALUES(?,1,?,?)').bind(id,JSON.stringify(s),now).run()
@@ -123,28 +123,51 @@ async function handle(request,db){
  const row=await db.prepare('SELECT revision,state FROM thread_spaces WHERE id=?').bind(id).first()
  if(!row)return reply({error:'Workspace unavailable.'},action==='join'?undefined:'',401)
  const rev=row.revision,s=JSON.parse(row.state),auth=await digest(raw.split('.')[1]||'')
- let me=s.members.find(x=>x.hash===auth)
+ let me=s.members.find(x=>x.hash===auth&&(!x.expires||x.expires>now))
  if(action==='join'){
   check(!raw,409,'Use another browser profile or leave your current workspace first.')
   const token=await digest(String(input.invite))
   const invite=s.invites.find(i=>i.hash===token&&i.until>now)
-  check(invite,401,'Invitation invalid or expired.')
+  const returning=s.members.find(m=>m.backup?.hash===token&&m.backup.until>now)
+  check(invite||returning,401,'Invitation invalid or expired.')
+  if(returning){
+   me=returning
+   Object.assign(me,{hash,expires})
+   delete me.backup
+   record(s,me,'Restored profile')
+  }else{
   s.invites=s.invites.filter(i=>i!==invite)
-  me={id:'M'+(++s.serial),role:invite.role,hash}
+  me={id:'M'+(++s.serial),role:invite.role,hash,expires}
   if(invite.role==='Owner')s.members=s.members.filter(m=>m.role!=='Owner')
   s.members.push(me)
   record(s,me,'Joined workspace')
+  }
  }else{
   if(!me)return reply({error:'Access expired or removed.'},'',401)
   if(!post){
    if(url.searchParams.get('rev')===String(rev))return reply({rev})
-   return reply(view(s,me,rev),id+'.'+raw.split('.')[1])
+   return reply(view(s,me,rev))
   }
   check(input.rev===rev,409,'Workspace changed. Refresh and review the latest version.')
  }
  let extra={}
  if(action==='join'){/* single-use invitation consumed by the revision-checked update */}
- else if(action==='logout'){
+ else if(action==='profile'){
+  const alias=typeof input.alias==='string'?input.alias.trim():''
+  check(/^[A-Za-z0-9][A-Za-z0-9 _-]{1,23}$/.test(alias),422,'Use 2–24 letters, numbers, spaces, underscores or hyphens.')
+  check(!s.members.some(x=>x!==me&&x.alias?.toLowerCase()===alias.toLowerCase()),422,'Choose a different alias.')
+  me.alias=alias
+  record(s,me,'Updated alias')
+ }else if(action==='backup'){
+  const invite=id+'.'+key()
+  me.backup={hash:await digest(invite),until:expires}
+  extra={invite}
+  record(s,me,'Created sign-in code')
+ }else if(action==='lock'){
+  check(me.backup?.until>now,422,'Generate a sign-in code first.')
+  me.hash=null
+  record(s,me,'Signed out')
+ }else if(action==='logout'){
   check(me.role!=='Owner',403,'Owners can transfer access or delete the workspace.')
   s.members=s.members.filter(x=>x!==me)
   record(s,me,'Left workspace')
@@ -174,7 +197,7 @@ async function handle(request,db){
  }else change(s,me,input)
  const result=await db.prepare('UPDATE thread_spaces SET state=?,revision=revision+1,updated=? WHERE id=? AND revision=?').bind(JSON.stringify(s),now,id,rev).run()
  check(result.meta.changes===1,409,'Someone else saved first. Refresh before retrying.')
- return action==='logout'?reply({},''):reply({...view(s,me,rev+1),...extra},action==='join'?session:undefined)
+ return ['logout','lock'].includes(action)?reply({},''):reply({...view(s,me,rev+1),...extra},action==='join'?session:undefined)
 }
 module.exports=async(request,db)=>{
  try{return await handle(request,db)}
