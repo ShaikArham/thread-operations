@@ -36,3 +36,45 @@ test('an ambiguous decision cannot activate a policy',()=>{
  assert.equal(result.remaining,3)
  assert(!result.pass)
 })
+const D=require('./dist/discovery')
+const demo=parse(D.fixture())
+test('discovers a conditional policy and verifies each omitted order',()=>{
+ const r=D.analyze(demo)
+ assert.deepEqual([r.baseline,r.best,r.held,r.eligible],[7,12,12,true])
+ assert.deepEqual([r.model.feature,r.model.limit,r.model.left,r.model.right],['dispute',2,1,2])
+ assert.deepEqual(D.analyze(demo.slice().reverse()).model,r.model)
+})
+test('new weights and unit rates change the inferred threshold',()=>{
+ const records=demo.map(x=>{
+  const delta=x.s-x.a
+  const d={...x,rate:7955,a:x.s-(delta?delta+3:0)}
+  return {...d,actual:(delta<=2?d.a:0)*d.rate}
+ })
+ const learned=D.analyze(records)
+ assert.equal(learned.model.limit,5)
+ assert.equal(D.predict(learned.model,{s:20,a:15,rate:1234}).amount,18510)
+ assert.equal(D.predict(learned.model,{s:20,a:14,rate:1234}).amount,0)
+})
+test('learns alternative split direction on unit price',()=>{
+ const records=demo.map((x,i)=>{
+  const d={...x,rate:i%2?7000:7001}
+  return {...d,actual:d.rate*(i%2?d.s:d.a)}
+ })
+ const {model,eligible}=D.analyze(records)
+ assert.equal(model.feature,'rate');assert.equal(model.limit,7000)
+ assert.equal(model.left,0);assert.equal(model.right,1);assert(eligible)
+})
+test('ambiguous and unsupported histories are withheld',()=>{
+ assert(!D.analyze(rows).eligible)
+ assert(!D.analyze([demo[0]]).eligible)
+ assert(!D.analyze(demo.slice(0,3)).model.feature)
+ const gap=demo.filter(x=>x.s-x.a!==3)
+ assert(D.analyze(gap).gap);assert(!D.analyze(gap).eligible)
+ const tied=demo.map(x=>({...x,rate:7000+x.s-x.a,actual:x.actual/x.rate*(7000+x.s-x.a)}))
+ assert(!D.analyze(tied).unique)
+})
+test('an anomalous invoice cannot pass verification',()=>{
+ const conflict=parse(D.fixture(true)),r=D.analyze(conflict)
+ assert.equal(r.best,11);assert(!r.eligible)
+ assert.equal(r.validations[8]-conflict[8].actual,-15000)
+})
