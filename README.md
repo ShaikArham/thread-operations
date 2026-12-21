@@ -23,6 +23,18 @@ The optional walkthrough uses an isolated copy of the order. Enter an estimate, 
 
 [Architecture](ARCHITECTURE.md) · [Engineering Lab](https://thread-operations.graciouscardinal64.chatgpt.site/#lab) · [Lab reference](docs/LAB.md)
 
+## Try a shared decision
+
+[Open Team room](https://thread-operations.graciouscardinal64.chatgpt.site/#shared) in two browser profiles or on a laptop and phone. Use fictional information only. The original delivery desk and its files stay on the device. Team room starts a separate server-backed ledger.
+
+1. Create a workspace on the laptop. In **People**, generate and privately save an owner recovery code. Then invite **Accounts**.
+2. Join on the phone with the Accounts code. Codes grant access to whoever redeems them first. Keep them out of screenshots and messages to third parties.
+3. On the laptop open **Orders**, refresh if necessary and send #103 to Accounts. The agreement bills 16 accepted tonnes plus half of four disputed tonnes at €80, giving €1,440.
+4. Return it with a reason from the phone. On the laptop change accepted tonnes to 15, save the correction and resubmit. The revised draft is €1,400. Approve on the phone and check **Activity** on either device.
+5. The owner can revoke access or delete the test workspace in **People**. Closing a tab leaves the records in storage.
+
+See [persistence and access limits](ARCHITECTURE.md#team-room). The Team page remains a local staffing simulation.
+
 ## Run locally
 
 Use Node 24 and Python 3. No account or API key is required.
@@ -33,7 +45,7 @@ npm test
 python3 -m http.server 3000 --directory dist
 ```
 
-Open http://localhost:3000/. To test before each push in your clone, run `git config core.hooksPath .githooks`.
+Open http://localhost:3000/ for the local demo. The static server cannot serve Team room. Use the hosted link above for shared workflows or run the worker with a D1 binding as described in the architecture guide. To test before each push in your clone, run `git config core.hooksPath .githooks`.
 
 ## Boundaries
 
@@ -54,3 +66,5 @@ Open [Rule replay](https://thread-operations.graciouscardinal64.chatgpt.site/#ru
 The current order follows you between dispatch, order review, evidence, billing, history, team access and replay within a session. The document inbox marks independent file analysis separately. Tools and guided examples keep their own state.
 
 The film widget includes the original product tour and [Why I built Thread](https://thread-operations.graciouscardinal64.chatgpt.site/why.mp4), an independent response to [Dubsof’s founders’ letter](https://dubsof.com/letter). Both use local Kokoro synthetic narration and optional English captions. The builder film illustrates two possible rules with fictional figures. It does not represent a Dubsof customer or engagement.
+
+Run `node room-browser.cjs` with the same Playwright setup to test four isolated profiles against the hosted API. This creates a temporary fictional workspace and deletes it in cleanup.

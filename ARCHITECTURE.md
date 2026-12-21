@@ -1,6 +1,18 @@
 # Thread | Execution and trust boundaries
 
-One static browser application. No server API, telemetry, account or model service. Serve dist over HTTP. Node 24 is for tests only.
+The original browser tools continue to run locally. Only Team room uses the shared workspace API. No document upload, model service or analytics is required.
+
+## Team room
+
+- **Client** — `dist/shared.js` starts on `#shared`. No local imports are copied to the server. An active tab checks for changes every 12 seconds. Editing pauses automatic replacement. On conflict, copy unsaved text, refresh and review before retrying.
+- **Worker** — `backend/worker.mjs` routes `/api/workspace` to `backend/api.cjs`. Same-origin JSON POSTs request actions. GET returns a filtered snapshot or just the matching revision. Responses are private and uncached. Never place invitations in URLs.
+- **Storage** — One D1 row per workspace. State contains the order book, members, invite hashes and latest 250 activity entries. Each update checks the previous revision in SQL and increments it atomically. Concurrent stale writes return HTTP 409, including edits to different orders. Deletes also check the revision. The bounded history is for handoff, not compliance.
+- **Roles** — Owner and Dispatch book, dispatch, receive, correct and submit. Accounts can return a draft with a reason or approve the exact submission. The server recomputes terms and amount using the same company and contract modules as the demo. Pending submissions lock the record. Correcting an approval requires a reason and clears it. Viewer has read-only access. No external invoices are issued.
+- **Access** — Random credentials are hashed for storage. Browser sessions use Secure, HttpOnly, SameSite Strict cookies with a 30-day lifetime refreshed by full reads. Ordinary invite codes expire after 24 hours. An owner recovery code lasts 30 days and replaces previous codes of that type. Redeeming it invalidates the previous owner. Without the cookie or a valid backup code, owners cannot regain access. Revocation prevents future reads and writes but cannot erase information already seen.
+- **Limits** — Roles represent browser seats. A single person could claim multiple roles in separate profiles. There is no verified identity, independent organisation administrator, automated retention job or per-user traffic quota. Owner deletion removes the live row. Sessions expiring do not delete stored records. Use synthetic data only. The 100-order guard is subject to available truck slots. Active seats and ordinary invitations share a limit of 12. Public creation and polling consume the host's available quota.
+- **Build** — Use Node 24, `npm ci`, `npm test` and `npm run build`. The output under `build/dist` contains static client files and the ESM worker. Bind static assets as ASSETS and the SQLite-compatible D1 database as DB. Apply checked-in drizzle SQL in order before serving. For Sites, package the root .openai and drizzle directories beside the generated dist directory. Never run schema changes during requests. After schema changes run `npm run db:generate` and inspect new migrations. Tests use Node SQLite with a D1 adapter, and the browser suite checks the deployed binding.
+
+## Local tools
 
 | Stage | Implementation | Contract |
 |---|---|---|
