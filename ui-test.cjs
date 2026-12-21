@@ -1,0 +1,30 @@
+const {JSDOM}=require('jsdom'),assert=require('node:assert/strict'),fs=require('fs')
+const read=f=>fs.readFileSync('dist/'+f,'utf8')
+const w=new JSDOM(read('index.html'),{runScripts:'outside-only'}).window
+const get=s=>w.document.querySelector(s),click=s=>get(s).click(),input=(s,v)=>{get(s).value=v;get(s).dispatchEvent(new w.Event('input'))}
+let error
+w.addEventListener('error',e=>error=e.message)
+get('dialog').showModal=function(){this.open=true};get('dialog').close=function(){this.open=false}
+w.HTMLElement.prototype.scrollIntoView=()=>{}
+w.eval(read('engine.js')+'\n'+read('studio.js'))
+assert.equal(get('.sum').textContent,'€1,280')
+input('#quantity',9);assert.equal(get('.sum').textContent,'€720')
+click('#find');click('.close');click('#decide');input('#answer','1280');click('form button')
+assert(!get('#open').disabled);click('#open');assert(get('#saveDraft'))
+get('select').value='0';get('select').onchange({target:get('select')})
+assert(get('#open').disabled);assert(!get('#saveDraft'));assert.equal(get('.red').textContent,'€320')
+click('[data-page="1"]');click('[data-row="1"]');click('#simulate');assert.equal(get('#amount').textContent,'18 t')
+assert.equal(get('#decide').firstChild.textContent.trim(),'Review new scenario')
+click('#later');assert.equal(get('#amount').textContent,'16 t')
+assert.equal(get('#decide').firstChild.textContent.trim(),'View verification')
+input('#quantity',15);click('#decide');assert(get('dialog').open)
+input('#answer','1200');click('form button')
+assert.equal(get('.red').textContent,'€400')
+get('select').value='1';get('select').onchange({target:get('select')})
+assert(!get('#open').disabled)
+click('#return');input('#quantity',14);click('[data-page="2"]')
+assert(get('#restore'));click('#restore');assert.equal(get('#amount').textContent,'15 t')
+click('[data-page="1"]');click('#import');let t=get('textarea');t.value='bad';click('#apply');assert(get('#error').textContent);click('.close')
+click('#import');click('#apply');click('#later');assert(get('#open').disabled)
+click('#reset');click('#confirm');assert.equal(get('.sum').textContent,'€1,280')
+assert(!error,error);console.log('Simulated DOM controls passed')

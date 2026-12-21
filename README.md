@@ -27,3 +27,9 @@ No data API, storage or telemetry in the app. Refresh clears state. Downloads co
 ## Motivation
 
 The founders' letter (https://dubsof.com/letter) discusses learning during setup. The Silkrun announcement (https://eng.dubsof.com/blog/introducing-dubsof/) describes acceptance of imported business facts. Thread asks what happens when the history is accurate but leaves a policy undecided.
+
+## Saved decisions and interface checks
+
+Changing the order or the accepted weight creates an unsaved simulation. Restore saved delivery returns to the previous input. Review new scenario replaces it only after confirmation. Verification always checks the saved delivery and identifies any unsaved simulation. Changing the policy alone replays the original decision.
+
+For the simulated DOM suite, install jsdom 26.1.0 as a development dependency, then run `node ui-test.cjs`. It covers decision replacement, restoration, policy mismatches, blocked drafts, invalid CSV, deferral and reset. Layout and native browser behaviour require separate browser checks.

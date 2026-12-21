@@ -110,3 +110,18 @@ th{font-size:13px;color:var(--muted)}
  .wrap{width:93%}.bar{height:auto;flex-wrap:wrap;gap:0;padding-top:8px}.brand{font-size:23px}.tools{gap:20px}nav{width:100%;order:3;justify-content:space-around;gap:10px;height:46px}.heading{align-items:start;flex-wrap:wrap;margin:24px 0 16px;gap:14px}.heading button{margin:0;padding:8px 11px;font-size:13px}h1{font-size:clamp(31px,9vw,44px)}.top{padding:0 15px;min-height:52px}.top b{font-size:15px}.graph{padding:18px 10px;grid-template-columns:30% 10% 60%;min-height:0}.load{padding:12px 7px;font-size:12px;border-radius:10px}.load strong{font-size:22px;display:block}.load .mono,.rate{font-size:10px;letter-spacing:0}.choice{padding:7px;font-size:12px;gap:5px;display:grid;grid-template-columns:12px 1fr;border-radius:9px}.choice b{grid-column:2;margin:0;max-width:100%;font-size:16px}.choice small{display:none}.radio{width:12px;height:12px}[aria-pressed=true] .radio{border-width:3px}.choices,.lines{height:222px;gap:10px}.slider{padding:14px 16px}.inspector #preview{display:block;padding:18px}.decision{padding-top:17px;border-top:1px solid var(--line)}.scorecards{gap:7px}.scorecards>div{padding:12px 7px;font-size:11px}.scorecards h2{font-size:24px}.scorecards .mono{font-size:10px;letter-spacing:0}.table,.evidence{padding:16px}.table .top{flex-wrap:wrap}footer{flex-direction:column;align-items:start;gap:4px}.label{letter-spacing:.5px}dialog{padding:26px 18px}select{max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+.notice{background:#fff6e6;color:#805012;border-radius:8px;padding:12px;margin-bottom:0}
+.choice,.choice>span,.load,.choices{min-width:0}
+.choice,.sum,.detail,.mono{overflow-wrap:anywhere}
+@media(max-width:620px){
+ .choice{grid-template-columns:12px minmax(0,1fr)}
+ .choices{grid-template-rows:repeat(3,minmax(68px,auto));height:auto}
+ .lines{height:100%;min-height:222px}
+ .tools button,.link,nav button,.heading button{min-height:44px}
+ .tools button{min-width:44px}
+ .tools{gap:6px}
+ .heading button{white-space:normal}
+ .slider input[type=range]{height:32px;background-size:100% 6px;background-repeat:no-repeat;background-position:center;margin:5px 0}
+ .detail{flex-wrap:wrap}
+ .table .top select{width:100%;min-height:44px}
+}

@@ -66,7 +66,17 @@ function explain(){
  ${rules.map((r,i)=>line(r.name,euro(draft(d,i).amount))).join('')}<p>This is a bounded search. Only the operator can confirm which rule applies.</p>`)
 }
 function line(a,b){return `<div class="spread detail"><span>${a}</span><b>${b}</b></div>`}
+// Imports reset test, so order and accepted weight identify a scenario within one batch.
+function changedScenario(){
+ return Boolean(test && (test.input.id!==d.id || test.input.a!==d.a))
+}
+function restoreSaved(){
+ d={...test.input}
+ go(0)
+}
 function refresh(){
+ const changed=changedScenario()
+ $('#quantity').setAttribute('aria-valuetext',d.a+' tonnes accepted, '+(d.s-d.a)+' tonnes disputed')
  const scores=fits(rows),n=scores.filter(x=>x===rows.length).length
  $('#past').textContent=rows.length+' records ↗'
  $('#quantity').style.setProperty('--pos',(100*d.a/d.s)+'%')
@@ -82,11 +92,11 @@ function refresh(){
  const x=draft(d,rule)
  $('#preview').innerHTML=`<div class="mono">ORDER ${d.id} &nbsp; / &nbsp; ${d.ref}</div><div class="sum">${euro(x.amount)}</div><p>${x.tonnes} t × ${euro(d.rate)} &nbsp; · &nbsp; Excl. VAT</p>
  ${line('Billing rule',rules[rule].name)}${line('Unbilled',x.unbilled+' t')}${line('Dispute',x.disputed?x.disputed+' t open':'None')}
- <div class="decision"><b>${test?'Decision saved':'Owner decision needed'}</b><p>${test?'Expected '+euro(test.expected)+' for order '+test.input.id+' with '+test.input.a+' t accepted.':d.a===d.s?'Reduce accepted tonnes to test a disputed delivery.':'What amount should accounts draft for this delivery?'}</p>
- <button class="primary" id="decide">${test?'View verification':'Record decision'} <span>→</span></button>
- <button class="link" id="later">${test?'Replace decision':'Defer for review'}</button></div>`
- $('#decide').onclick=()=>test?go(2):record()
- $('#later').onclick=()=>{if(test)return record();log.push({event:'deferred',input:{...d}});go(2)}
+ <div class="decision"><b>${changed?'Unsaved scenario':test?'Decision saved':'Owner decision needed'}</b><p>${changed?'Your saved decision covers order '+test.input.id+' with '+test.input.a+' t accepted. Review this change to replace it.':test?'Expected '+euro(test.expected)+' for order '+test.input.id+' with '+test.input.a+' t accepted.':d.a===d.s?'Reduce accepted tonnes to test a disputed delivery.':'What amount should accounts draft for this delivery?'}</p>
+ <button class="primary" id="decide">${changed?'Review new scenario':test?'View verification':'Record decision'} <span>→</span></button>
+ <button class="link" id="later">${changed?'Restore saved delivery':test?'Replace decision':'Defer for review'}</button></div>`
+ $('#decide').onclick=()=>test&&!changed?go(2):record()
+ $('#later').onclick=()=>{if(changed)return restoreSaved();if(test)return record();log.push({event:'deferred',input:{...d}});go(2)}
  $('#evidence').innerHTML=`<div><div class="mono">HISTORICAL EVIDENCE</div><h3>${n===rules.length?'All three rules fit the history.':n+' of 3 rules fit the history.'}</h3></div><p>${n>1?'The old drafts leave the billing policy ambiguous. A disputed load can reveal the difference.':n?'Check the remaining rule with the agreement owner.':'No rule matches every draft. Check source evidence before proceeding.'}</p><button id="inspect">Inspect records ↗</button>`
  $('#inspect').onclick=()=>go(1)
 }
@@ -135,10 +145,12 @@ function verification(){
  <div class="scroll"><table><thead><tr><th>Evidence</th><th>Expected</th><th>Calculated</th><th>Difference</th></tr></thead><tbody>
  ${result.checks.map(c=>`<tr><td>${c.label}</td><td>${euro(c.expected)}</td><td>${euro(c.actual)}</td><td class="${c.actual===c.expected?'green':'red'}">${c.actual===c.expected?'✓ Pass':euro(c.actual-c.expected)}</td></tr>`).join('')}</tbody></table></div></section>
  <div class="panel table"><div class="mono">WORKSPACE &nbsp; / &nbsp; ${test?'V'+version:'PENDING'}</div><h2>${!test?'Decision needed':result.pass?'Ready for review':result.remaining>1?'Still ambiguous':'Rule blocked'}</h2>
+ ${changedScenario()?'<p class="notice">Checking the saved delivery. Your studio changes are still unsaved.</p><button class="link" id="restore">Restore saved delivery →</button>':''}
  <p>${test?'Order '+test.input.id+' · '+test.input.a+' of '+test.input.s+' t accepted. Expected '+euro(test.expected)+'.':'No saved answer. Deferred cases cannot open a billing workspace.'}</p>
  <p>${result.pass?'The selected rule matches these examples. Review its calculated billing fields below.':result.remaining>1?'Several rules still fit. Try a partially accepted delivery and replace the saved answer.':'Check your source records and the billing agreement before changing a decision.'}</p>
  <button class="primary" id="open" ${result.pass?'':'disabled'}>Open workspace →</button><button class="link" id="return">Return to studio</button></div></div><div id="workspace"></div>`
  $('select').onchange=e=>{rule=+e.target.value;active=null;verification()}
+ if($('#restore'))$('#restore').onclick=restoreSaved
  $('#return').onclick=()=>go(0)
  $('#open').onclick=()=>{if(!verify(rows,test,rule).pass)return;active=rule;log.push({event:'workspace',version,rule:rules[rule].name});workspace();$('#workspace').scrollIntoView({behavior:'smooth'})}
  $('#export').onclick=()=>download('thread-report.json',{units:'EUR cents and whole tonnes',sources:files,rows,test,policy:rules[rule].name,result,log})
