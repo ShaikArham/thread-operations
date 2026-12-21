@@ -1,6 +1,28 @@
 # Thread
 
-An independent browser-based experiment in finding missing business rules. Open dist/index.html directly or host dist as static files. No runtime dependencies, credentials or build step. Run `node --test test.cjs` with Node 22+. The sample is synthetic. Use fictional records only.
+Thread is an independent prototype for discovering, testing and applying operational rules. It uses synthetic Irish business records. No affiliation with an ERP provider.
+
+[Open the document demo](https://thread-operations.graciouscardinal64.chatgpt.site/#documents) · [Generate a workspace](https://thread-operations.graciouscardinal64.chatgpt.site/#generate) · [Explore the map](https://thread-operations.graciouscardinal64.chatgpt.site/)
+
+## Start here
+
+Serve the dist directory over HTTP, for example with `python3 -m http.server 3000 --directory dist`. Open http://localhost:3000/#documents in a modern browser. No build, login or API key. Opening index.html directly can prevent PDF module and sample file loading. Run the full suite with Node 24, `npm ci` and `npm test`. Use only fictional data.
+
+## Document intelligence | V8
+
+**One minute with the sample pack.** The document link loads three real files from dist/pack. The operations spreadsheet holds five planning statements and twelve dispatches. A one-page yard policy disagrees about the minimum load temperature. A twelve-page PDF contains one draft invoice per page.
+
+1. Choose Start guided onboarding. The original workbook row and policy page appear with the question about 130 °C. Answer No. Confirm the 135 °C minimum, review the generated test, then create the workspace. Its schedule contains five generated boundary examples, separate from the historical invoice data.
+2. Return to Documents. Select any invoice number to compare net amounts, inspect the matching delivery and correct extracted fields. A deliberately incorrect total blocks billing transfer. Restore it to re-enable transfer.
+3. Choose Review billing rules. All twelve linked records fit a conditional rule with a two-tonne dispute cutoff. Select an order to trace it to the invoice page and delivery row. This is a designed example, with no measured customer benefit.
+
+**Inputs.** Supported formats are XLSX, CSV, selectable-text PDF and plain UTF-8 text. XLSX sheets and CSV tables need row-one column labels. Use Statement for short English operational statements. Delivery columns are Order, Docket, Signed tonnes, Accepted tonnes and Rate EUR. Invoice columns are Invoice, Order, Docket and Net amount. Supply VAT and Total together if either is used. PDFs need one invoice per page with each label on the same line as its value, or one supported policy statement per line. Use 1–14 character ASCII identifiers made of letters, digits, underscores and hyphens. Numbers use decimal points. Net amounts exclude VAT. The VAT calculation checks addition only.
+
+**Evidence and limits.** The inbox links one delivery and invoice per order on exact order and docket identifiers. It checks amounts in integer cents. Corrected entries keep their originals in the evidence export. Filenames, source locations and selected text can also appear in generated exports. Clear inbox removes the current file set. Reset or refresh removes imported billing and workspace state too. A transfer copies the current evidence, so transfer again after a correction. Billing analysis is limited to 100 linked records. Use up to 10 files, 5 MB each, 30 PDF pages per file and 500 extracted entries per file. Use visible worksheets with static values. No formula execution, OCR, scanned images, encrypted files, arbitrary invoice layouts or tax validation. Grouped text extraction can omit or misread content. Check each label, conflict and omission. Use trusted synthetic examples only.
+
+**Implementation.** dist/documents.js parses CSV, uses fflate 0.8.2 (MIT) with DOMParser for a subset of Office Open XML, and Mozilla PDF.js 5.7.284 (Apache 2.0) for positioned text. Browser libraries and licences are in dist/vendor. dist/inbox.js manages local review and passes evidence to the interview or existing policy evaluator. No document upload endpoint. The web server supplies code, fonts and synthetic fixtures. A separate jsdom integration test reads the actual fixtures with Node PDF.js and checks correction, transfer, interview and generation. It does not test browser worker startup or visual layout.
+
+**Repository sync.** Once the dedicated GitHub repository ShaikArham/thread-operations exists and write access is available, `npm run sync:github` runs the tests and attempts a normal fast-forward push of the committed history to main. It does not force push or create a repository. There is no background job. Sites publication is independent.
 
 ## One-minute case study
 

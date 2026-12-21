@@ -5,8 +5,10 @@ const euro=n=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',min
 let files,rows,d,rule,test,page,log,version,active
 const inputOf=({id,ref,s,a,rate})=>({id,ref,s,a,rate})
 let analysis,usingLearned=false,exampleType
-function start(texts,target=0){
+let billingSources=[]
+function start(texts,target=0,provenance=[]){
  const next=parse(texts)
+ billingSources=provenance
  analysis=Discovery.analyze(next)
  usingLearned=false
  exampleType=[sample,Discovery.fixture(),Discovery.fixture(true)].findIndex(f=>f.every((v,i)=>texts[i]===v))
@@ -18,8 +20,8 @@ function start(texts,target=0){
 }
 function go(i){
  page=i;all('nav button').forEach((b,j)=>b.setAttribute('aria-current',i===Number(b.dataset.page)?'page':'false'))
- $('#source').textContent=(i===4||exampleType>=0?'Synthetic data':'Local import')+'  ·  Session only  ·  No live writes'
- ;[studio,historyView,verification,discoveryView,showWorkspaces][page]()
+ $('#source').textContent=i===5?'Local document review · Session only':(i===4||exampleType>=0?'Synthetic data':'Local import')+'  ·  Session only  ·  No live writes'
+ ;[studio,historyView,verification,discoveryView,showWorkspaces,Inbox.render][page]()
 }
 all('nav button').forEach((b,i)=>b.onclick=()=>go(Number(b.dataset.page)))
 function modal(content){
@@ -28,8 +30,8 @@ function modal(content){
 }
 $('.close').onclick=()=>dialog.close()
 $('#reset').onclick=()=>{
- modal('<h2>Reset this session?</h2><p>Clear all generated and example workspaces, imports, decisions and test results, then restore the synthetic example.</p><button class="primary" id="confirm">Reset demo</button>')
- $('#confirm').onclick=()=>{dialog.close();resetWorkspaces();resetBuilder();start(sample,page===4?4:0)}
+ modal('<h2>Reset this session?</h2><p>Clear the document inbox, all generated and example workspaces, imports, decisions and test results, then restore the synthetic example.</p><button class="primary" id="confirm">Reset demo</button>')
+ $('#confirm').onclick=()=>{dialog.close();resetWorkspaces();resetBuilder();Inbox.clear();start(sample,page===4?4:0)}
 }
 $('#guide').onclick=()=>page===4?workspaceGuide():modal(`<div class="label">FIELD GUIDE &nbsp; / &nbsp; 01–03</div><h2>How Thread works</h2>
 <p>When a supplier signs for a delivery, the customer may dispute part of it. Which quantity should accounts bill? Past invoices alone can leave several answers open.</p>
@@ -169,7 +171,7 @@ function verification(){
  if($('#restore'))$('#restore').onclick=()=>{d={...test.input};go(usingLearned?3:0)}
  $('#return').textContent=usingLearned?'Return to discovery':'Return to studio';$('#return').onclick=()=>go(usingLearned?3:0)
  $('#open').onclick=()=>{if(!evaluate().pass)return;active=policyName();log.push({event:'workspace',version,rule:policyName()});workspace();$('#workspace').scrollIntoView({behavior:'smooth'})}
- $('#export').onclick=()=>download('thread-report.json',{units:'EUR cents and whole tonnes',sources:files,rows,test,policy:policyName(),result,discovery:analysis,log})
+ $('#export').onclick=()=>download('thread-report.json',{units:'EUR cents and whole tonnes',sources:files,billingSources,rows,test,policy:policyName(),result,discovery:analysis,log})
  if(active===policyName()&&result.pass)workspace()
 }
 function workspace(){
@@ -208,6 +210,7 @@ function discoveryView(){
  const conflict=exampleType===2
  const order=rows.map((r,j)=>({r,j,p:Discovery.predict(m,r).amount})).sort((a,b)=>Number(b.r.actual!==b.p)-Number(a.r.actual!==a.p))
  main.innerHTML=`<div class="heading"><div><div class="label"><i></i> ${exampleType>=0?'SYNTHETIC':'LOCAL'} &nbsp; / &nbsp; ${rows.length} DELIVERIES</div><h1>Rule discovery</h1></div><div class="actions"><button id="sampleSet">${conflict?'Restore example':exampleType===1?'Introduce an exception':'Load 12-order example'}</button><button id="import">Import CSV ↑</button></div></div>
+ ${billingSources.length?'<p class="notice">Linked from Documents · Select any order below to inspect the source file and page. <button class="link" id="backInbox">Return to inbox →</button></p>':''}
  <div class="grid">
  <section class="panel learn"><div class="top"><b>${leaders.length>1?'One of '+leaders.length+' tied models':'Best historical fit'}</b><button class="link" id="method">How it works ↗</button></div>
  <div class="learnBody"><div class="label">${eligible?'READY FOR REVIEW':'NEEDS EVIDENCE'}</div><h2>${title}</h2>
@@ -224,6 +227,7 @@ function discoveryView(){
  <p>Select any order to see its original CSV lines. The simulation above leaves historical drafts unchanged.</p>
  <div class="scroll"><table><thead><tr><th>Order</th><th>Disputed</th><th>Policy used</th><th>Draft on file</th><th>Fitted draft</th><th>Held out</th><th>Difference</th></tr></thead><tbody>
  ${order.map(({r,j,p})=>`<tr><td><button class="link" data-trace="${j}">${r.id} ↗</button></td><td>${r.s-r.a} t</td><td>${fmt(Discovery.branch(m,r))}</td><td>${euro(r.actual)}</td><td>${euro(p)}</td><td>${validations[j]===null?'Unresolved':euro(validations[j])}</td><td class="${p===r.actual?'green':'red'}">${p===r.actual?'✓ Match':euro(p-r.actual)}</td></tr>`).join('')}</tbody></table></div></section>`
+ if($('#backInbox'))$('#backInbox').onclick=()=>go(5)
  function preview(){
   const p=Discovery.predict(m,d)
   $('#trial').style.setProperty('--pos',(100*p.disputed/d.s)+'%')
@@ -237,12 +241,12 @@ function discoveryView(){
  $('#sampleSet').onclick=()=>switchExample(exampleType===1)
  $('#sources').onclick=()=>go(1)
  $('#review').onclick=()=>{if(eligible){if(!m.feature)rule=m.left;record(!!m.feature)}}
- $('#report').onclick=()=>download('thread-discovery.json',{units:'EUR cents and whole tonnes',sources:files,rows,analysis,policies:rules.map(r=>r.name),description:describe(m),predictions:rows.map(r=>Discovery.predict(m,r))})
+ $('#report').onclick=()=>download('thread-discovery.json',{units:'EUR cents and whole tonnes',sources:files,billingSources,rows,analysis,policies:rules.map(r=>r.name),description:describe(m),predictions:rows.map(r=>Discovery.predict(m,r))})
  $('#import').onclick=importer
  $('#method').onclick=()=>modal(`<div class="label">METHOD &nbsp; / &nbsp; ${searched} CANDIDATES</div><h2>How the rule was found</h2><p>First compare signed quantity, accepted quantity and holding a disputed load. Then try splitting orders at observed disputed weights, signed weights or rates. Each side needs at least two drafts that support its policy over the other side’s policy.</p><p>Rank by exact matches in cents. Prefer a single policy on equal fit. A tied result, a gap between adjacent cutoff values, a draft mismatch or an unsuccessful held-out check prevents approval here.</p><p>These are patterns in the supplied drafts. A price or quantity may coincide with a policy change by chance. Confirm the actual agreement before relying on it.</p><h3>Leading explanations</h3>${leaders.slice(0,8).map(x=>'<p>'+describe(x)+'</p>').join('')}${leaders.length>8?'<p>Export analysis for all alternatives.</p>':''}`)
  all('[data-trace]').forEach(b=>b.onclick=()=>{
-  const j=Number(b.dataset.trace),r=rows[j]
-  modal(`<div class="label">ORDER ${r.id}</div><h2>Why this amount?</h2>
+  const j=Number(b.dataset.trace),r=rows[j],origin=billingSources.find(x=>x.id===r.id)
+  modal(`<div class="label">ORDER ${r.id}</div><h2>Why this amount?</h2>${origin?'<p>'+safe(origin.invoice+' · '+origin.invoiceSource)+'<br>'+safe(origin.deliverySource)+(origin.corrected?' · Corrected in inbox':'')+'</p>':''}
   <p>${describe(m)}</p>${m.feature?line(Discovery.features[m.feature].label,threshold(m,Discovery.features[m.feature].value(r))):''}
   ${line('Policy',fmt(Discovery.branch(m,r)))}${line('Calculated',euro(Discovery.predict(m,r).amount))}${line('On file',euro(r.actual))}
   ${r.lines.map((l,i)=>`<h3>${names[i]} · line ${l}</h3><code>${files[i].trim().split(/\r?\n/)[l-1]}</code>`).join('')}
@@ -257,3 +261,5 @@ else start(sample,location.hash==="#studio"?0:4)
 if(location.hash==='#generate')builderView()
 
 if(location.hash==='#interview')launchInterview(Interview.demo)
+
+if(location.hash==='#documents'){go(5);Inbox.loadExample()}

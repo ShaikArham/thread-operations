@@ -1,0 +1,11 @@
+{
+  "name": "thread-operations",
+  "private": true,
+  "version": "8.0.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test test.cjs *.test.cjs && node ui-test.cjs",
+    "sync:github": "npm test && git push https://github.com/ShaikArham/thread-operations.git HEAD:main"
+  },
+  "devDependencies": { "jsdom": "26.1.0" }
+}

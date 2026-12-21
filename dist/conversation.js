@@ -15,7 +15,7 @@ function conversation(session){
  const list=steps.map((s,i)=>`<div class="answered"><p>${esc(s.question)}</p><button class="link" data-rewind="${i}">${esc(s.summary)} · Edit ↶</button></div>`).join('')
  const body=!q?`<h2>Ready to review</h2><p>${steps.length?'Your answers are included in the draft.':'The description already covers the supported fields.'} Check the rules before creating a workspace.</p><button class="primary" id="finishInterview">Review rules and tests →</button>`:
  `<h2 id="question">${esc(q.title)}</h2><p>${esc(q.why)}</p>
- ${q.sources?.map(s=>'<blockquote>'+esc(s)+'</blockquote>').join('')||''}
+ ${q.sources?.map(s=>'<blockquote>'+esc(s)+(session.documents||[]).filter(f=>f.text.includes(s)).map(f=>'<small>'+esc(f.source)+'</small>').join('')+'</blockquote>').join('')||''}
  <form id="respond" aria-labelledby="question">
  ${q.options?q.options.map(([value,title,sub],i)=>`<button type="button" class="answer-choice" data-answer="${i}"><strong>${esc(title)}</strong><small>${esc(sub)}</small></button>`).join(''):''}
  ${q.options?'<button type="button" class="link" id="customAnswer">Enter another value</button>':''}

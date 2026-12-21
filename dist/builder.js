@@ -47,7 +47,7 @@ function reviewDefinition(session){
  <label>Required checks · one per line, up to six<textarea name="checks" placeholder="Optional confirmation">${safe(v.checks.join('\n'))}</textarea></label>
  </form>
  <section class="panel table"><div class="mono">GENERATED PREVIEW</div><div id="plan" aria-live="polite"></div>${session?'<div id="replay"></div><button id="reviewAnswers" class="link">Review interview answers ↗</button>':''}
- <details><summary>Trace fields to source</summary><p>${safe(description)}</p>
+ <details><summary>Trace fields to source</summary>${(session?.documents||[]).map(f=>'<p>'+safe(f.text)+'<br><small>'+safe(f.source)+'</small></p>').join('')}<p>${safe(description)}</p>
  ${Object.entries(sources).map(([key,text])=>`<p><b>${safe(spec.find(f=>f[0]===key)?.[1]||key)}</b><br>${safe(text)}</p>`).join('')||'<p>No phrases matched. Use the review fields to supply all values.</p>'}
  </details>
  <p>Five synthetic jobs will test capacity, the threshold and required checks. Times use whole hours, 06:00–20:00. Refreshing clears the session.</p>
@@ -88,6 +88,7 @@ function reviewDefinition(session){
   e.preventDefault();update()
   if($('#generate').disabled)return
   const m=build()
+  if(session?.documents)m.documents=session.documents
   if(session)m.interview={answers:session.steps.map(({question,summary})=>({question,summary})),tests:Interview.replay(session,m)}
   companies.push({...ops.create(m),selected:m.prefix+'102'})
   sector=companies.length-1

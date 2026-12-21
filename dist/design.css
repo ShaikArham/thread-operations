@@ -205,3 +205,22 @@ footer{padding-top:16px}
 .interview .outline p:last-child{border-top:1px solid var(--line);font-size:12px;padding-top:12px}
 @media(min-width:871px){.interview .outline{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto}}
 @media(max-width:620px){.interview-entry span{display:none}.interview-entry{padding:0}.interview-entry .link{width:100%;text-align:left}.ask input,.ask select{font-size:16px}}
+.docs .actions{align-items:center}
+.docs .actions button{width:auto;padding:11px 16px}
+#drop{border:1px dashed #7ca89e;border-radius:12px;padding:27px 12px;margin:17px 0;color:#25594e;background:#f3faf7;text-align:center;font-size:14px}
+#drop.over{background:#d4f4e4}
+.docfile{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line);font-size:14px}
+.docfile div{min-width:0;overflow-wrap:anywhere;flex:1}
+.docfile b{font-weight:680}
+.docfile small,.ask blockquote small{display:block;color:var(--muted);font:12px/1.6 monospace;margin-top:5px;overflow-wrap:anywhere}
+.docfile input{accent-color:var(--blue);width:18px;height:18px;flex:none}
+.docs h3{margin:22px 0 7px}
+.docs .grid{grid-template-columns:1.55fr 1fr}
+.docs .notice,#modal p{overflow-wrap:anywhere}
+.fileGuide{padding:18px 0 4px;color:var(--blue);font-size:14px}
+.fileGuide summary{cursor:pointer;font-weight:650}
+.fileGuide a{color:inherit;text-underline-offset:3px}
+#fixDoc label{display:block;margin:11px 0}
+#fixDoc input{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #bdccc8;border-radius:8px}
+@media(min-width:871px) and (max-width:1070px){nav{gap:11px}nav button{font-size:13px}.bar{gap:16px}.tools{gap:12px}}
+@media(max-width:870px){.docs .grid{grid-template-columns:100%}.docs .heading{flex-wrap:wrap}nav{overflow-x:auto;white-space:nowrap}nav button{flex:none}}
