@@ -18,8 +18,8 @@ const Inbox=(()=>{
    <p>XLSX and comma-separated UTF-8 CSV files need headings in the first row. Use Statement for policy text. For materials deliveries use Order, Docket, Signed tonnes, Accepted tonnes and Rate EUR. Invoice tables use Invoice, Order, Docket and Net amount. Use one order per delivery and whole tonnes. Net amounts use a decimal point and exclude VAT. If a VAT or Total field appears, supply both so Thread can check the sum.</p>
    <p>Text PDFs can include one invoice per page, with separate lines for Invoice number, Order, Docket and Net amount or Subtotal. Policy PDFs and TXT files need short supported English statements. Unrecognised lines may be omitted. Scans, password protection, formulas, OCR and old XLS files are unsupported.</p>
    <div class="examples">${samples.map(n=>`<a href="pack/${n}" download>${n} ↓</a>`).join('')}</div></details>`
-  main.innerHTML=`<section class="docs">
-   <div class="heading"><div><div class="label"><i></i> LOCAL IMPORT &nbsp; / &nbsp; SESSION ONLY</div><h1>Document inbox</h1></div>
+  main.innerHTML=`<section class="docs">${orderEvidence()}
+   <div class="heading"><div><div class="label"><i></i> SEPARATE FILE ANALYSIS · SESSION ONLY</div><h1>Document inbox</h1></div>
    <div class="actions"><button id="sampleDocs" ${loading?'disabled':''}>Load sample pack</button><button id="browseDocs" class="primary" ${loading?'disabled':''}>+ Add files</button></div></div>
    <input type="file" id="filePick" hidden multiple accept=".xlsx,.csv,.pdf,.txt">
    <div class="grid"><section class="panel table">
@@ -50,6 +50,7 @@ const Inbox=(()=>{
     <details class="fileGuide"><summary>Review all ${deliveries.length} delivery rows</summary>
     ${deliveries.map((y,i)=>`<div class="docfile"><div><b>${safe(y.id+' / '+y.ref+' · '+y.accepted+' of '+y.signed+' t · €'+y.rate+'/t')}</b><small>${safe(y.source)}${y.original?' · Edited':''}</small></div><button class="link" data-delivery="${i}">Edit</button></div>`).join('')}</details></section>`:''}
    </section>`
+  all('[data-proof]').forEach(b=>b.onclick=()=>navigate(b.dataset.proof))
   const picker=$('#filePick'),drop=$('#drop')
   $('#browseDocs').onclick=()=>picker.click()
   picker.onchange=()=>{if(picker.files.length)ingest([...picker.files])}

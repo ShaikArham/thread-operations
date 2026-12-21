@@ -16,21 +16,21 @@ function classic(step=0){
  <div class="launch"><div><div class="label">GUIDED REHEARSAL · FERRYBANK AGGREGATES</div><h2>Could you trust the first invoice?</h2><p>Find a duplicate, test an unexpected contract term and approve a draft.</p></div><button id="begin" class="primary">Start the import →</button></div>
  <div class="explore">${[['company','Run the business','Dispatch and billing'],['peopleDesk','Prepare a new hire','Equipment and permissions'],['proof','Test 2,000 orders','Run the benchmark'],['exploreDocs','Trace the evidence','Open three sample files']].map(([key,t,u],i)=>`<button id="${key}"><small>0${i+1} &nbsp; ↗</small><strong>${t}</strong>${u}</button>`).join('')}</div>
  <details class="otherTools"><summary>More experiments</summary><div class="release-tools"><button id="printDemo">Interview a print operator</button><button id="lateDemo">Estimate delay costs</button><button id="askDemo">Ask Thread</button></div></details>`
- $('#company').onclick=()=>firmView()
- $('#peopleDesk').onclick=teamView
- $('#proof').onclick=benchView
+ $('#company').onclick=()=>navigate('company')
+ $('#peopleDesk').onclick=()=>navigate('team')
+ $('#proof').onclick=()=>navigate('benchmark')
  $('#exploreDocs').onclick=()=>{go(5);Inbox.loadExample()}
- $('#begin').onclick=importView
+ $('#begin').onclick=()=>navigate('import')
  $('#printDemo').onclick=()=>{go(4);launchInterview(Interview.demo)}
  $('#lateDemo').onclick=()=>{go(4);lab()}
  $('#askDemo').onclick=()=>{go(4);askView()}
  if(step===2){
   $('.introActions').insertAdjacentHTML('beforeend','<button id="otherTerms">Different terms? Try €1,440 →</button>')
-  $('#otherTerms').onclick=importView
+  $('#otherTerms').onclick=()=>navigate('import')
  }
  if(step<2)$('#advance').onclick=()=>classic(step+1)
  if(step)$('#previous').onclick=()=>classic(step-1)
- $('#reel').onclick=watchFilm
+ bindFilms()
  all('[data-choice]').forEach((b,i)=>b.onclick=()=>{
   const apply=()=>{
    start(sample,0);rule=i;test={input:inputOf(probe),expected:figures[i].amount,version:++version}
@@ -43,21 +43,88 @@ function classic(step=0){
  })
 }
 
-function watchFilm(){
-  modal('<video controls autoplay playsinline style="width:100%" aria-label="Thread, 42-second narrated walkthrough" src="thread.mp4?v=29"><track kind="captions" src="thread.vtt?v=29" srclang="en" label="English"></video><details class="transcript"><summary>English transcript</summary><p>Every delivery tells a story. But what happens when the numbers disagree? The driver signs for twenty tonnes. The customer accepts sixteen. Which number goes on the invoice? Meet Thread. One place to follow an order, from dispatch to approval. Here, the agreement says to bill half of anything in dispute. So those four tonnes? Two go on the bill. At eighty euros a tonne, that brings the draft to fourteen hundred and forty euros. Accounts can check the calculation, approve it, and see exactly what changed. Thread. Every decision, back to its source.</p><p>Fictional example · €1,600 full load · €1,440 draft · €160 difference.</p></details>')
-  dialog.classList.add('cinema')
-  dialog.addEventListener('close',()=>{dialog.classList.remove('cinema');$('#modal').replaceChildren()},{once:true})
+function filmPair(){
+ return `<div class="filmPair"><button id="reel" aria-haspopup="dialog"><i></i>Play film</button><button id="whyFilm" aria-haspopup="dialog"><i></i>Why Dubsof?</button></div>`
+}
+function watchFilm(which='thread'){
+ const why=which==='why',key=why?'why':'thread'
+ const transcript=why?"WEBVTT Why did I build Thread? Reading Dubsof's founders' letter, one detail stayed with me. They spend time with businesses to learn how work actually gets done. So I asked a question. What could an invoice history miss? Imagine a customer accepts only part of a delivery. Two rules can agree on every past invoice, then disagree on this one. Thread makes that difference visible, so the team knows what to ask before switching systems. That's the kind of software I want to build.":"Every delivery tells a story. But what happens when the numbers disagree? The driver signs for twenty tonnes. The customer accepts sixteen. Which number goes on the invoice? Meet Thread. One place to follow an order, from dispatch to approval. Here, the agreement says to bill half of anything in dispute. So those four tonnes? Two go on the bill. At eighty euros a tonne, that brings the draft to fourteen hundred and forty euros. Accounts can check the calculation, approve it, and see exactly what changed. Thread. Every decision, back to its source. Fictional example \u00b7 \u20ac1,600 full load \u00b7 \u20ac1,440 draft \u00b7 \u20ac160 difference."
+ const content=`<div class="miniScreen"><div class="playerTabs"><button data-film="thread" aria-pressed="${!why}">Product · 42s</button><button data-film="why" aria-pressed="${why}">Why Dubsof · 32s</button></div>
+ <video aria-label="${why?'Why I built Thread':'Thread product film'}" controls autoplay playsinline src="${key}.mp4"><track kind="captions" src="${key}.vtt" srclang="en" label="English"></video>
+ <div class="filmNote">${why?'Inspired by <a href="https://dubsof.com/letter" target="_blank" rel="noopener">Dubsof’s founders’ letter ↗</a>. Independent work, unaffiliated with Dubsof.':'A disputed delivery at fictional Ferrybank Aggregates.'} <small>AI narration</small></div>
+ <details class="transcript"><summary>English transcript</summary><p>${safe(transcript)}</p></details></div>`
+ if(dialog.open&&dialog.classList.contains('cinema')){
+  $('#modal video').pause();$('#modal').innerHTML=content
+  $('#modal [aria-pressed=true]').focus()
+ }else{
+  dialog.classList.add('cinema');modal(content)
+  dialog.addEventListener('close',()=>{
+   dialog.classList.remove('cinema')
+   if($('#modal .miniScreen'))$('#modal').replaceChildren()
+  },{once:true})
  }
+ all('[data-film]').forEach(b=>b.onclick=()=>watchFilm(b.dataset.film))
+}
+function bindFilms(){
+ if($('#reel'))$('#reel').onclick=()=>watchFilm()
+ if($('#whyFilm'))$('#whyFilm').onclick=()=>watchFilm('why')
+}
+function refreshContext(){
+ const el=$('#contextStrip')
+ if(!el||el.hidden||!el.querySelector('#linkedOrder'))return
+ const item=firm.orders.find(o=>o.id===focusOrder)||firm.orders[0]
+ if(!item)return
+ $('#linkedOrder').value=item.id
+ $('#contextState').textContent=item.actual!=null?'Historical':item.approved?'Approved':item.stage!=='Delivered'?item.stage:item.a<item.s?'Disputed':'For review'
+ $('#contextState').classList.toggle('amber',!item.approved&&item.stage==='Delivered'&&item.a<item.s)
+}
+function renderContext(route){
+ const el=$('#contextStrip')
+ if(!el)return
+ const operational=['company','orders','documents','deliveries','activity','rules','team']
+ const links=[['company','Dispatch','truck'],['orders','Review','check'],['documents','Evidence','doc'],['deliveries','Billing','invoice'],['activity','History','doc']]
+ el.hidden=!route
+ document.body.classList.toggle('inside',!!route)
+ if(!route){el.replaceChildren();return}
+ const linked=operational.includes(route)
+ const groups=[
+ [['studio','Studio'],['records','Records'],['verification','Verification'],['discovery','Discovery'],['benchmark','Benchmark']],
+ [['workspaces','Workspaces'],['ask','Ask Thread'],['simulate','Delay model'],['interview','Interview'],['generate','Builder']],
+ [['data','Data tools'],['import','Import'],['documents','Documents']]]
+ const group=groups.find(a=>a.some(([key])=>key===route))
+ const title=linked?'Operations':journeyPaths.includes(route)?'Guided example':group===groups[0]?'Rule analysis':group===groups[1]?'Workspace lab':group===groups[2]?'Data tools':route==='about'?'About Thread':'Tools'
+ el.innerHTML=`<div class="bridgeTop"><div><button id="crumbHome">Overview</button> / ${title}</div>${['about','deliveries','classic'].includes(route)?'':filmPair()}</div>
+ ${linked?`<div class="connection"><div class="activeOrder"><select id="linkedOrder" aria-label="Current order">${firm.orders.map(o=>`<option value="${safe(o.id)}">#${safe(o.id)} · ${safe(firm.customers.find(x=>x.id===o.customer).name)}</option>`).join('')}</select><span id="contextState"></span></div>
+ <div class="crosslinks">${links.map(([key,label,icon])=>`<button data-hop="${key}" aria-pressed="${key===route}"><img alt="" src="art-${icon}.svg">${label}</button>`).join('')}</div></div>`:
+ group?`<div class="crosslinks labLinks">${group.map(([key,label])=>`<button data-hop="${key}" aria-pressed="${key===route}">${label}</button>`).join('')}</div>`:''}`
+ $('#crumbHome').onclick=home
+ bindFilms()
+ if(linked){
+  refreshContext()
+  $('#linkedOrder').onchange=e=>{focusOrder=e.target.value;navigate(route,false)}
+ }
+ all('[data-hop]').forEach(b=>b.onclick=()=>navigate(b.dataset.hop))
+}
+function orderEvidence(){
+ const o=firm.orders.find(x=>x.id===focusOrder)||firm.orders[0]
+ const data=reviewOrders(firm).find(x=>x.o===o)
+ const doc=data.proof?.evidence[0]
+ const confirmed=o.stage==='Delivered'
+ return `<section class="orderSources"><div class="sourceTitle"><h2>Order evidence</h2><span>${safe(data.customer)} · #${safe(o.id)}</span></div>
+ <div class="sourceCards"><button data-proof="company"><img src="art-truck.svg" alt=""><b>${confirmed?'Docket '+safe(o.ref):safe(o.stage)}</b>${o.s} t · ${safe(o.truck)} · ${hour(o.slot)}</button>
+ <button data-proof="orders"><img src="art-doc.svg" alt=""><b>${doc?safe(doc.id):'Imported terms'}</b>${doc?safe(doc.text):'Review the original row in Dispatch.'}</button>
+ <button data-proof="${firm.mapping?'company':'deliveries'}"><img src="art-invoice.svg" alt=""><b>${safe(data.status)}</b>${confirmed&&data.amount!=null&&!['On hold','Check terms','Historical'].includes(data.status)?euro(data.amount)+' · ex VAT':'View order details'}</button></div></section>`
+}
 
 function landing(){
  page=-1
  $('#source').textContent='Synthetic data · No invoices sent'
  main.innerHTML=`<div class="hub">
  <div class="deskHeading"><div><div class="overline">Ferrybank Aggregates</div><h1>Delivery desk</h1></div>
- <div class="quick"><button id="reel">Play film</button><button id="startDemo">Order walkthrough</button></div></div>
+ <div class="quick">${filmPair()}<button id="startDemo">Order walkthrough</button></div></div>
  <div id="queue"></div></div>`
  $('#startDemo').onclick=()=>{trial=newTrial();navigate('demo')}
- $('#reel').onclick=watchFilm
+ bindFilms()
  renderQueue()
 }
 function aboutPage(){
@@ -70,13 +137,15 @@ function aboutPage(){
  ['LedgerPoint','Finance operations and reconciliation','https://github.com/ShaikArham/ledgerpoint-finance-operations'],
  ['MAC','Distribution systems architecture','https://shaikarham.github.io/MAC/'],
  ['Portfolio','Analytics and business systems','https://arham-bi.vercel.app/']]
- main.innerHTML=`<div class="hub profilePage"><div class="summaryBand"><div><h1>About Thread</h1><p>From a delivery docket to a reviewed invoice.</p><div class="quick"><button id="reel">Play film</button></div></div><img src="yard.svg" alt=""></div>
+ main.innerHTML=`<div class="hub profilePage"><div class="summaryBand"><div><h1>About Thread</h1><p>From a delivery docket to a reviewed invoice.</p><div class="quick">${filmPair()}</div></div><img src="yard.svg" alt=""></div>
  <section class="lower bio" id="about"><div><div class="overline">The problem</div><h2>Which tonnes count?</h2></div>
- <div><p>A signed docket says what arrived. It rarely tells accounts what to charge when a customer disputes part of the load. Thread checks the dated agreement against worked examples, shows the calculation and leaves approval with a person.</p><p>Ferrybank and its records are fictional. This independent application runs in your browser. A shared link opens a fresh desk without your changes or files.</p><div class="quick"><button id="shareDesk">Share Thread ↗</button><a href="thread.mp4?v=29" download="Thread.mp4">Download film ↓</a></div><output id="shareNote"></output></div></section>
+ <div><p>A signed docket says what arrived. It rarely tells accounts what to charge when a customer disputes part of the load. Thread checks the dated agreement against worked examples, shows the calculation and leaves approval with a person.</p><p>Ferrybank and its records are fictional. This independent application runs in your browser. A shared link opens a fresh desk without your changes or files.</p><div class="quick"><button id="shareDesk">Share Thread ↗</button><a href="thread.mp4" download="Thread.mp4">Product film ↓</a><a href="why.mp4" download="Why-Thread.mp4">Why Dubsof ↓</a></div><output id="shareNote"></output></div></section>
+ <section class="lower bio" id="motivation"><div><div class="overline">Why Dubsof?</div><h2>Learning the exceptions</h2></div><div><p>In <a href="https://dubsof.com/letter" target="_blank" rel="noopener">their founders’ letter</a>, Dubsof describe learning how businesses work in person. That made me wonder which questions an invoice history could leave unanswered.</p><p>Thread is my independent exploration of that question. Dubsof did not commission or endorse it.</p><button id="storyFilm">Watch the builder story</button></div></section>
  <section class="lower bio" id="builder"><div><div class="overline">About the builder</div><h2>Shaik Arham Saquib</h2><a href="https://github.com/ShaikArham" target="_blank" rel="noopener">GitHub ↗</a></div>
  <div><p>I’m based in Dublin and hold an MSc in Computing (Data Analytics) from DCU. My work at Hitachi Digital Services involved SQL, Oracle reporting and investigating problems in business systems.</p><p>I built Thread around a question I care about. When the numbers disagree, can the person making the decision see exactly why?</p></div></section>
  <div class="apps">${projects.map(([name,sub,url])=>`<a href="${url}" target="_blank" rel="noopener"><strong>${name} ↗</strong>${sub}</a>`).join('')}</div></div>`
- $('#reel').onclick=watchFilm
+ bindFilms()
+ $('#storyFilm').onclick=()=>watchFilm('why')
  $('#shareDesk').onclick=async()=>{
   const url=location.origin+location.pathname,note=$('#shareNote')
   try{
@@ -94,12 +163,16 @@ function activityPage(){
  const filter=$('#filterOrder')
  function refresh(){
   const events=firm.events.filter(e=>!filter.value||e.id===filter.value||e.ids?.includes(filter.value)).reverse()
-  $('#changes').innerHTML=events.map(e=>`<div class="changeRow"><div><small>Change ${e.revision} · ${safe(e.actor||e.role||'Operations')}</small><strong>${safe(e.action)} · ${safe(e.id||e.ids?.join(', ')||'Ledger')}</strong></div><div>${e.note?safe(e.note):e.before?e.before.a+' → '+e.after.a+' t':''} ${safe(e.agreement||'')}<strong>${e.total?euro(e.total.ready)+' approved':''}</strong></div></div>`).join('')||'<p>No changes yet. Corrections, dispatches and approvals appear here.</p>'
+  $('#changes').innerHTML=events.map(e=>`<div class="changeRow"><div><small>Change ${e.revision} · ${safe(e.actor||e.role||'Operations')}</small><strong>${safe(e.action)} · ${safe(e.id||e.ids?.join(', ')||'Ledger')}</strong></div><div>${e.note?safe(e.note):e.before?e.before.a+' → '+e.after.a+' t':''} ${safe(e.agreement||'')}<strong>${e.total?euro(e.total.ready)+' approved':''}</strong></div>${e.id?`<button data-event-order="${safe(e.id)}">Review order →</button>`:''}</div>`).join('')||'<p>No changes yet. Corrections, dispatches and approvals appear here.</p>'
+  all('[data-event-order]').forEach(b=>b.onclick=()=>{focusOrder=b.dataset.eventOrder;navigate('orders')})
  }
- filter.onchange=refresh;refresh()
+ filter.value=focusOrder
+ filter.onchange=()=>{if(filter.value)focusOrder=filter.value;refreshContext();refresh()}
+ refresh()
 
 }
 function renderQueue(keepSlider=false){
+ refreshContext()
  const c=firm,rev=c.revision,t=Company.totals(c),q=$('#queue')
  if(c.mapping){
   q.innerHTML=`<p>Imported ledger · ${c.orders.length} orders · ${t.held} awaiting review</p><button class="primary">Open imported orders →</button>`
@@ -157,7 +230,7 @@ function renderQueue(keepSlider=false){
 }
 function gallery(){
  page=-2
- $('#source').textContent='Separate experiments · Synthetic data only'
+ $('#source').textContent='Tools · Synthetic examples'
  const links=[
  ['company','company','Run Ferrybank','Schedule, dispatch and approve deliveries'],
  ['begin','import','Rehearse an import','Resolve a duplicate in a sample CSV'],
@@ -174,8 +247,14 @@ function gallery(){
  ['verifyLink','verification','Verification','Replay the last rule studio decision'],
  ['discoverLink','discovery','Rule discovery','Explore conditional billing policies']]
  main.innerHTML=`<section class="gallery"><div class="overline">Workspace</div><h1>Tools</h1>
- <p>Choose a workflow. Analysis tools use independent samples.</p><div class="explore">${links.map(([id,path,title,sub],i)=>`<button id="${id}" data-link="${path}"><small>${String(i+1).padStart(2,'0')} ↗</small><strong>${title}</strong>${sub}</button>`).join('')}</div>
+ <p>Open a workspace or compare billing rules using separate examples.</p><div class="toolFilter"><input id="toolFind" type="search" placeholder="Find a tool" aria-label="Find a tool"><span id="toolCount" role="status"></span></div><div class="explore">${links.map(([id,path,title,sub],i)=>`<button id="${id}" data-link="${path}"><small>${['Operations','Data','Checks','Team','Evidence','Planning','Setup','Planning','Search','Walkthrough','Rules','History','Checks','Rules'][i]}</small><strong>${title}</strong>${sub}</button>`).join('')}</div>
  <div class="release-tools"><button id="resetLab">Reset session</button><button id="helpLab">Rule studio guide</button></div></section>`
+ $('#toolFind').oninput=()=>{
+  const q=$('#toolFind').value.toLowerCase().trim()
+  const items=all('[data-link]')
+  items.forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(q))
+  $('#toolCount').textContent=items.filter(el=>!el.hidden).length+' matching tools'
+ }
  all('[data-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.link))
  $('#resetLab').onclick=()=>$('#reset').click()
  $('#helpLab').onclick=()=>$('#guide').click()
@@ -201,6 +280,7 @@ function navigate(route,write=true){
   const views=new Map([['',overview],['rules',rulePage],['orders',reviewPage],['data',transferPage],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
   ;(views.get(route)||overview)()
  }
+ renderContext(route)
  if(['http:','https:'].includes(location.protocol)){window.scrollTo(0,0);if(!dialog.open)main.focus({preventScroll:true})}
 }
 function overview(){
@@ -226,7 +306,7 @@ function overview(){
  const paths=(mobile=false)=>mobile?line('M160 65 C160 156 81 110 81 210','cool')+line('M160 65 C160 156 239 110 239 210','warm')+line('M81 210 C81 310 160 261 160 355','cool')+line('M239 210 C239 310 160 261 160 355','warm'):
  line('M150 177 C320 177 292 83 495 83','cool')+line('M150 177 C320 177 292 271 495 271','warm')+line('M495 83 C692 83 680 177 850 177','cool')+line('M495 271 C692 271 680 177 850 177','warm')
  main.innerHTML=`<div class="atlas">
- <div class="atlasBar"><div>Overview <span>/</span> Ferrybank Aggregates</div><button id="reel"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"><circle cx="10" cy="10" r="9"/><path fill="currentColor" d="M8 6.5 13 10 8 13.5Z"/></svg> Film</button></div>
+ <div class="atlasBar"><div>Overview <span>/</span> Ferrybank Aggregates</div>${filmPair()}</div>
  <div class="atlasIntro"><div><h1>${title}</h1><p>${intro}</p></div><button id="startDemo">Order walkthrough <span>→</span></button></div>
  <section class="canvasBox" aria-label="Interactive order flow">
  <div class="mapHead"><div><i></i>${safe(customer)}</div><span>Sample workspace</span></div>
@@ -248,7 +328,7 @@ function overview(){
  }
  function open(route){
   focusOrder=o.id;navigate(route)
-  if(route==='activity'&&$('#filterOrder')){$('#filterOrder').value=o.id;$('#filterOrder').onchange()}
+  if(route==="activity"&&$('#filterOrder')){$('#filterOrder').value=o.id;$('#filterOrder').onchange()}
  }
  all('[data-node]').forEach((b,i)=>b.onclick=()=>select(i))
  select(!delivered?0:o.approved?3:2)
@@ -256,7 +336,7 @@ function overview(){
  $('#openReplay').onclick=()=>open('rules')
  $('#openLog').onclick=()=>open('activity')
  $('#startDemo').onclick=()=>{trial=newTrial();navigate('demo')}
- $('#reel').onclick=watchFilm
+ bindFilms()
 }
 
 function toggleRail(open){
@@ -321,7 +401,7 @@ function reviewPage(){
   panel.hidden=!current
   if(!current){panel.replaceChildren();return}
   const {o,customer,proof,amount,status}=current
-  focusOrder=o.id
+  focusOrder=o.id;refreshContext()
   const delivered=o.stage==='Delivered',canCompare=proof?.ok&&delivered
   const events=firm.events.filter(e=>e.id===o.id&&e.note)
   panel.innerHTML=`<div class="overline">Order ${safe(o.id)} · ${safe(status)}</div><h2>${safe(customer)}</h2>
@@ -394,6 +474,6 @@ function rulePage(){
   <details class="simulate"><summary>Worked examples</summary>${examples.map(x=>`<p>${x.a} of ${x.s} t at ${euro(x.rate)}/t · Expected ${euro(x.expected)} · Proposed ${euro(x.next)}</p>`).join('')}</details></section>`
   all('[data-inspect]').forEach(b=>b.onclick=()=>{focusOrder=b.dataset.inspect;navigate('orders')})
  }
- $('#proposal').onchange=render;$('#ruleCustomer').onchange=render;render()
+ $('#proposal').onchange=render;$('#ruleCustomer').onchange=()=>{focusOrder=firm.orders.find(o=>o.customer===$('#ruleCustomer').value).id;refreshContext();render()};render()
 }
 

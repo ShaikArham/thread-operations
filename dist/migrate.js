@@ -81,7 +81,7 @@ function importView(){
  <article><div class="label">01 &nbsp; VALIDATE &nbsp; → &nbsp; 02 &nbsp; ASK ACCOUNTS &nbsp; → &nbsp; 03 &nbsp; REVIEW</div><p>Synthetic CSV only. The sample contains a duplicate. Compare the records and remove the repeated line to continue. Blank amounts are open drafts. Zero means a historical hold.</p>
  <input type="file" id="batchFile" accept=".csv"><textarea aria-label="CSV records" id="staging" rows="9" style="width:100%;margin:16px 0"></textarea>
  <button id="fixSample">Review repeated row</button> <button class="primary" id="inspectBatch">Validate records</button><div id="issues" role="status"></div></article></section>`
- $('#leaveImport').onclick=()=>firmView()
+ $('#leaveImport').onclick=()=>navigate('company')
  const area=$('#staging'),out=$('#issues')
  area.value=Migration.sample
  area.oninput=()=>{out.replaceChildren();$('#fixSample').hidden=area.value!==Migration.sample}
@@ -107,7 +107,7 @@ function importView(){
    $('#commitImport').onclick=()=>{
     const next=Migration.commit(batch)
     if(area.value===Migration.sample.split('\n').filter((_,i)=>i!==4).join('\n'))next.exclusion={record:5,reason:'Sample duplicate',original:Migration.sample.split('\n')[4]}
-    previousLedger={firm,id:focusOrder};firm=next;firmView((firm.orders.find(r=>r.actual===null)||firm.orders[0]).id)
+    previousLedger={firm,id:focusOrder};firm=next;focusOrder=(firm.orders.find(r=>r.actual===null)||firm.orders[0]).id;navigate('company')
    }
   }catch(e){out.textContent=e.message}
  }

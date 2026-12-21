@@ -13,7 +13,7 @@ function lab(s=companies[sector]){
  <details open><summary>Cash assumptions</summary><div class="form-pair">${fields.slice(4).map(field).join('')}</div></details></form>
  <p>One fictional day. Each resource operates in planned order. Blocked slots stay reserved but earn nothing. Eligible work ending after 20:00 earns nothing. Other eligible jobs collect after the payment lag. Delay costs and the recovery fee are paid today.</p>
  <p>Cash estimates are independent scenarios. Earlier simulated reservations count towards authority only. Nothing moves on the actual schedule. No payment or external request is made.</p></section></div></section>`
- $('#exitLab').onclick=showWorkspaces
+ $('#exitLab').onclick=()=>navigate('workspaces')
  const form=$('#assumptions')
  form.onsubmit=e=>e.preventDefault()
  function update(message=''){

@@ -5,13 +5,13 @@ function firmView(id=focusOrder){
  all('nav button').forEach(b=>b.setAttribute('aria-current','false'))
  $('#source').textContent='Ferrybank Aggregates · Synthetic simulation · Session only'
  const c=firm,r=c.orders.find(o=>o.id===id)||c.orders[0],t=Company.totals(c),rev=c.revision
- focusOrder=r.id
+ focusOrder=r.id;refreshContext()
  const customer=o=>safe(c.customers.find(x=>x.id===o.customer).name)
  const labels=['Signed','Accepted','Hold disputed load','Half the disputed amount']
  const preview=r.policy===null?'Awaiting terms':euro(Company.amount(r,r.policy))
  const action=(key,title)=>`<button class="primary" data-act="${key}">${title}</button>`
  const number=(key,v,max,title)=>`<label>${title}<input type="number" class="fieldbox" id="${key}" value="${v}" min="0" max="${max}"></label>`
- main.innerHTML=`<section class="firm"><div class="heading"><div><div class="label">FICTIONAL COMPANY · DAY 01</div><h1>Ferrybank Aggregates</h1></div>
+ main.innerHTML=`<section class="firm"><div class="heading"><div><div class="label">DISPATCH · SYNTHETIC ORDERS</div><h1>Dispatch board</h1></div>
  <div class="release-tools" id="companyTools"></div></div>
  <div class="ribbon">${[['Order value',euro(t.exposure)],['Awaiting review',t.held],['Approved drafts · ex VAT',euro(t.ready)]].map(([l,v])=>`<div>${l}<strong>${v}</strong></div>`).join('')}</div>
  <div class="desk"><aside><h3>${c.mapping?'Imported orders':'Dispatch board'}</h3>${c.orders.slice().sort((a,b)=>a.slot-b.slot).map(o=>`<button data-order="${o.id}" aria-pressed="${o===r}"><strong>${hour(o.slot)} · ${o.truck} / #${o.id}</strong>${customer(o)} · ${o.approved?'Reviewed':o.stage}</button>`).join('')}</aside>
@@ -44,7 +44,7 @@ function firmView(id=focusOrder){
    e.preventDefault()
    try{
     const id=Company.book(c,$('#bookClient').value,$('#bookTruck').value,$('#bookTime').valueAsNumber,$('#bookSize').valueAsNumber,$('#bookRate').valueAsNumber*100)
-    dialog.close();firmView(id)
+    dialog.close();focusOrder=id;navigate("company",false)
    }catch(err){$('#bookError').textContent=err.message}
   }
  }
@@ -52,7 +52,7 @@ function firmView(id=focusOrder){
   $('#companyTools').insertAdjacentHTML('beforeend','<button id="undoLedger">Undo import</button>')
   $('#undoLedger').onclick=()=>{
    modal('<h2>Restore the prior ledger?</h2><p>This discards changes made to the imported orders. Export evidence first if needed.</p><button id="restoreLedger">Restore prior ledger</button>')
-   $('#restoreLedger').onclick=()=>{firm=previousLedger.firm;focusOrder=previousLedger.id;previousLedger=null;dialog.close();firmView()}
+   $('#restoreLedger').onclick=()=>{firm=previousLedger.firm;focusOrder=previousLedger.id;previousLedger=null;dialog.close();navigate("company",false)}
   }
  }
  teamPanel()

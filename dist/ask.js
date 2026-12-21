@@ -76,7 +76,7 @@ if(typeof module!=='undefined')module.exports=Ask
 function askView(s=companies[sector]){
  const context={}
  main.innerHTML='<section class="chat"><button class="link" id="exitAsk">← Workspaces</button><div class="label">READ ONLY · '+safe(s.model.company)+'</div><h1>Ask Thread</h1><p>A small local word model selects a question type. Answers come from workspace rules and records. This panel forgets the conversation when you leave.</p><div role="log" id="messages"></div><div class="release-tools" id="suggestions"></div><form><input class="fieldbox" aria-label="Question" placeholder="Ask about a job…" maxlength="240" required><button class="primary">Ask ↑</button></form></section>'
- $('#exitAsk').onclick=showWorkspaces
+ $('#exitAsk').onclick=()=>navigate('workspaces')
  const input=$('.chat input')
  function submit(q){
   const el=document.createElement('article')

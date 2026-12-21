@@ -25,7 +25,7 @@ function builderView(){
  $('#empty').onclick=()=>{brief.value='';update();brief.focus()}
  $('#askBrief').onclick=()=>launchInterview(description)
  $('#readBrief').onclick=()=>reviewDefinition()
- $('#backOps').onclick=showWorkspaces
+ $('#backOps').onclick=()=>navigate('workspaces')
 }
 function reviewDefinition(session){
  const {values:v,sources,warnings,conflicts}=session?Interview.resolved(session):Compiler.extract(description)

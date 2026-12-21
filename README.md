@@ -48,3 +48,9 @@ Install Playwright in the test environment and set CHROMIUM to the path to Chrom
 ## Customer rule replay
 
 Open [Rule replay](https://thread-operations.graciouscardinal64.chatgpt.site/#rules) with the fictional ledger. For Harbour Paving the full-weight proposal matches the current delivered order but contradicts the disputed-load example. For Canal Civil the same proposal adds €160 to the current drafts. This comparison does not write a policy or change approvals. All results are illustrative, based on fixed examples and the session’s delivered orders.
+
+## Connected screens and the builder film
+
+The current order follows you between dispatch, order review, evidence, billing, history, team access and replay within a session. The document inbox marks independent file analysis separately. Tools and guided examples keep their own state.
+
+The film widget includes the original product tour and [Why I built Thread](https://thread-operations.graciouscardinal64.chatgpt.site/why.mp4), an independent response to [Dubsof’s founders’ letter](https://dubsof.com/letter). Both use local Kokoro synthetic narration and optional English captions. The builder film illustrates two possible rules with fictional figures. It does not represent a Dubsof customer or engagement.

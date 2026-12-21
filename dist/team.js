@@ -37,7 +37,7 @@ let roster=Team.create()
 function teamPanel(){
  const t=roster
  $('#companyTools').insertAdjacentHTML('afterbegin','<button id="people">Team & access · '+t.actor+'</button>')
- $('#people').onclick=teamView
+ $('#people').onclick=()=>navigate('team')
  const allowed=Team.can(t,'dispatch')
  if(!allowed&&$('#terms [data-act="dispatch"],#terms [data-act="receive"]')){
   $('#terms').insertAdjacentHTML('afterbegin','<p class="notice">Dispatch access suspended. Open Team & access to switch to a ready coordinator.</p>')
@@ -48,7 +48,7 @@ function teamView(){
  const t=roster
  const button=(k,title,disabled=false)=>`<button data-team="${k}" ${disabled?'disabled':''}>${title}</button>`
  main.innerHTML=`<section class="firm"><button id="backTeam">← Ferrybank</button>
- <div class="heading"><div><div class="label">TECHOPS · SIMULATED EMPLOYEE LIFECYCLE</div><h1>First day readiness</h1></div><button id="assetLog">Export handover ↓</button></div>
+ <div class="heading"><div><div class="label">TEAM · SIMULATED ACCESS</div><h1>Team access</h1></div><button id="assetLog">Export handover ↓</button></div>
  <p>Prepare EMP-02 for the dispatch desk. The selected coordinator controls dispatch and delivery confirmation. Finance review uses a separate simulated role. No accounts or equipment are provisioned outside this browser.</p>
  <div class="ribbon"><div>On duty<strong>${t.actor}</strong></div><div>Ready<strong>${t.people.filter(p=>Team.grants(p).length).length} / ${t.people.length}</strong></div><div>Awaiting return<strong>${t.people.filter(p=>p.left&&p.device).length}</strong></div></div>
  <div class="staff">${t.people.map(p=>{
@@ -60,7 +60,7 @@ function teamView(){
  ${p.device?button('return','Recover '+p.device):''}</div></article>`
  }).join('')}</div>
  <p role="alert" id="teamError"></p><h3>Activity</h3>${t.events.slice().reverse().map(e=>`<p>${e.at.slice(11,19)} UTC · ${e.id} · ${e.k} · ${e.after.device||'No laptop'}</p>`).join('')||'No changes yet.'}</section>`
- $('#backTeam').onclick=()=>firmView()
+ $('#backTeam').onclick=()=>navigate('company')
  $('#assetLog').onclick=()=>download('handover.json',{simulation:true,...t})
  all('[data-team]').forEach(b=>b.onclick=()=>{
   const k=b.dataset.team
