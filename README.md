@@ -88,3 +88,13 @@ This fictional example illustrates parsing only. Its values are unsuitable for r
 This constrained English parser can miss or misinterpret clauses. Review every field. It supports a single pool of 1–30 similar resources, positive integer capacity up to 100,000, a whole-number threshold from −9,999 to 9,999 and up to six boolean confirmations. It does not interpret multiple interacting limits, arbitrary documents or multi-day plans. Singularisation is heuristic. The generated examples test the definition and cannot establish whether the business description was complete. Only the reviewed definition appears in the workspace export. The source description stays in memory during editing. Refresh or Reset clears generated workspaces.
 
 Run `node --test test.cjs operations.test.cjs compiler.test.cjs` and the jsdom suite described above. The latter covers field edits, reconfirmation, approval, switching, duplicate names, new descriptions and reset.
+
+## Thread V6 | Interactive operations map
+
+The default workspace view shows booked resources, scheduled work and current decisions. Choose a resource, job or status to trace its connections. The map uses the same operational records and checks as Day plan. Unused resources remain available in the editor. On smaller screens the Details button jumps to the inspector. Use Show all to release the selection highlight.
+
+**Thirty-second walkthrough.** Select L104 in Construction, then approve it. Choose Try 30 km/h. The wind reading of 31 km/h exceeds the proposed limit. The map links the job to Blocked and previews the approval withdrawal. Undo retains the approved status. Applying the change withdraws approval and writes a session activity entry. Open Day plan to see the same result on the time axis. All values are illustrative.
+
+The trial button finds the nearest stricter whole-number threshold that would block a currently eligible booking. It disappears when there is no such value in the configured range. This is a generated test input, not a safety recommendation. The slider re-evaluates the records without writing them. Switching views or workspaces dismisses a preview. Editing and approving are disabled on previewed records. The workspace export always represents committed state.
+
+dist/map.js derives graph coordinates and links without mutating workspace records. dist/design.css supplies the visual system, responsive layout and reduced-motion behaviour. Manrope Latin is self-hosted under the SIL Open Font License (dist/manrope-license.txt). No runtime font service or analytics. Run `node --test test.cjs operations.test.cjs compiler.test.cjs map.test.cjs` and the jsdom checks above.

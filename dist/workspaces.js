@@ -2,56 +2,66 @@ const ops=Operations
 const safe=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const hour=h=>String(h).padStart(2,'0')+':00'
 const badge=status=>`<span class="state ${status==='Ready'?'ready':status==='Blocked'?'blocked':'done'}">${status}</span>`
-let companies,sector
+let companies,sector,mapMode=true
 function resetWorkspaces(){
  companies=ops.models.map(m=>({...ops.create(m),selected:m.seed.length>1?m.prefix+'102':m.prefix+'101'}))
- sector=0
+ sector=0;mapMode=true
 }
 resetWorkspaces()
 function workspaceGuide(){
  modal(`<div class="label">WORKSPACES &nbsp; / &nbsp; GUIDE</div><h2>One engine, three operations</h2>
- <p>Generate workspace opens a local English parser and review form. Use invented details. The five example jobs test the configured limits. No real operational data is required.</p><p>Select a business to generate its schedule, editor, checks and approval action from a definition. All records and limits are fictional. Nothing controls real equipment or dispatches.</p>
+ <p>Follow a line from a resource to a job and its status. Select any node to focus its connections. Drag the policy slider to preview changes. Apply change updates only this simulation. Choose Day plan for exact booking times.</p><p>Generate workspace opens a local English parser and review form. Use invented details. The five example jobs test the configured limits. No real operational data is required.</p><p>Select a business to generate its schedule, editor, checks and approval action from a definition. All records and limits are fictional. Nothing controls real equipment or dispatches.</p>
  <h3>Try a policy change</h3><p>In Construction, open Wind limit. Lower the example limit to 30 km/h. The preview identifies L104. Apply it, then inspect the blocked lift. Prior approvals that no longer pass are withdrawn.</p>
  <h3>Check another business</h3><p>In Logistics, inspect R103 and compare its pallets with the vehicle capacity. In Manufacturing, inspect B103 and compare planned units with the output available in its time slot.</p>
  <p>Changes remain in this tab until reset or refresh. Export a snapshot for a copy. Rule studio, Records, Verification and Discovery are a separate billing experiment.</p>`)
 }
 function showWorkspaces(){
  const s=companies[sector],m=s.model,checks=ops.evaluate(s)
- const r=s.rows.find(x=>x.id===s.selected),v=checks.find(x=>x.id===s.selected)
+
  const res=row=>m.resources.find(x=>x[0]===row.resource)
  const [policy,,unit]=m.policy
  const ordered=s.rows.map((row,i)=>({row,check:checks[i]})).sort((a,b)=>a.row.start-b.row.start)
  const kinds=['Ready','Blocked',m.done]
  main.innerHTML=`
  <section class="ops">
- <div class="builder-strip"><span><b>Business workspaces</b> <small> · ${companies.length} in this session</small></span><button class="primary" id="buildNew">+ Generate workspace</button></div>
- <div class="switchers">${companies.map(({model:t},i)=>`<button data-sector="${i}" aria-pressed="${sector===i}"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="${t.icon}"/></svg><span><b>${t.title}</b><small>${t.company}</small></span></button>`).join('')}</div>
+
+ <div class="switchers">${companies.map(({model:t},i)=>`<button data-sector="${i}" aria-pressed="${sector===i}"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="${t.icon}"/></svg><span><b>${t.title}</b><small>${t.company}</small></span></button>`).join('')}<button id="buildNew"><span aria-hidden="true">＋</span> Generate workspace</button></div>
  <div class="heading"><div><div class="label"><i></i> ${m.company} &nbsp; / &nbsp; ${m.location} &nbsp; · &nbsp; Synthetic</div><h1>${m.board}</h1></div>
  <div class="op-actions"><button id="policy">${policy} · ${s.limit} ${unit} ↗</button><button class="primary" id="addRow">+ Add ${m.item.toLowerCase()}</button></div></div>
  <div class="grid">
- <section class="panel agenda"><div class="top"><b>Day plan</b><div class="op-counts">${kinds.map(k=>`<span>${checks.filter(x=>x.status===k).length} ${k.toLowerCase()}</span>`).join('')}</div></div>
+ <section class="panel agenda ${mapMode?'mapping':''}"><div class="views"><b id="netTitle">${mapMode?'Operations map':'Day plan'}</b><div class="seg"><button id="showMap" aria-pressed="${mapMode}">Map</button><button id="showSchedule" aria-pressed="${!mapMode}">Day plan</button></div></div>
+ ${mapMode?MapView.markup(s):`<div class="top"><b>Day plan</b><div class="op-counts">${kinds.map(k=>`<span>${checks.filter(x=>x.status===k).length} ${k.toLowerCase()}</span>`).join('')}</div></div>
  <div class="lane ticks"><div class="mono">${m.resource} / ${m.item}</div><div class="times">${[6,8,10,12,14,16,18].map(h=>`<span>${hour(h).slice(0,2)}</span>`).join('')}</div></div>
- ${ordered.map(({row,check})=>`<button class="lane" title="${hour(row.start)} – ${hour(row.end)}" data-job="${row.id}" aria-pressed="${row.id===r.id}"><span class="job"><small>${res(row)[1]} · ${row.id}</small><b>${safe(row.name)}</b><small class="mobile-time">${hour(row.start)} – ${hour(row.end)} · ${check.status}</small></span>
+ ${ordered.map(({row,check})=>`<button class="lane" title="${hour(row.start)} – ${hour(row.end)}" data-job="${row.id}" aria-pressed="${row.id===s.selected}"><span class="job"><small>${res(row)[1]} · ${row.id}</small><b>${safe(row.name)}</b><small class="mobile-time">${hour(row.start)} – ${hour(row.end)} · ${check.status}</small></span>
  <span class="track"><span class="slot ${check.status==='Ready'?'ready':check.status==='Blocked'?'blocked':'done'}" style="left:${(row.start-6)/14*100}%;width:${(row.end-row.start)/14*100}%">${row.end-row.start>=3?row.id:''}</span></span><span class="lane-state">${badge(check.status)}</span></button>`).join('')}
+ `}
  <div class="below"><button class="link" id="blueprint">View definition ↗</button><button class="link" id="activity">Activity (${s.history.length})</button><button class="link" id="snapshot">Export ↓</button></div>
  </section>
- <section class="panel details"><div class="top"><b>${m.item} ${r.id}</b>${badge(v.status)}</div>
- <div class="detail-body"><h2>${safe(r.name)}</h2>
- ${line(m.resource,res(r)[1])}${line('Slot',hour(r.start)+' – '+hour(r.end))}${line('Capacity',res(r)[2]+' '+m.unit)}
- ${m.fields.map(([key,label,u])=>line(label,u?r[key]+' '+u:r[key]?'Yes':'No')).join('')}
- <div class="check-text" role="status">${v.issues.length?v.issues.map(t=>`<p class="notice">${t}</p>`).join(''):'<p class="green">✓ All '+(m.guards.length+1)+' checks passed.</p>'}</div>
- <div class="op-actions"><button id="editRow">Edit</button><button class="primary" id="approve" ${v.status==='Ready'?'':'disabled'}>${s.approved.includes(r.id)?m.done+' ✓':m.action}</button></div></div></section>
+ <section class="panel details"></section>
  </div><p class="opsNote">Simulation only · One day, local time · Policy v${s.version} · <button class="link" id="helpOps">How it works ↗</button></p></section>`
  $('#buildNew').onclick=()=>builderView()
  all('[data-sector]').forEach((b,i)=>b.onclick=()=>{sector=i;showWorkspaces()})
- all('[data-job]').forEach(b=>b.onclick=()=>{
+ $('#showMap').onclick=()=>{mapMode=true;showWorkspaces()}
+ $('#showSchedule').onclick=()=>{mapMode=false;showWorkspaces()}
+ function inspect(limit){
+  const preview=limit!==s.limit,r=s.rows.find(x=>x.id===s.selected),v=ops.evaluate(s,limit).find(x=>x.id===s.selected)
+  $('.details').innerHTML=`<div class="top"><b>${m.item} ${r.id}</b>${badge(v.status)}</div>
+ <div class="detail-body">${preview?'<div class="trial-label">Preview only · Undo or apply to edit</div>':''}<h2>${safe(r.name)}</h2>
+ ${line(m.resource,res(r)[1])}${line('Slot',hour(r.start)+' – '+hour(r.end))}${line('Capacity',res(r)[2]+' '+m.unit)}
+ ${m.fields.map(([key,label,u])=>line(label,u?r[key]+' '+u:r[key]?'Yes':'No')).join('')}
+ <div class="check-text" role="status">${v.issues.length?v.issues.map(t=>`<p class="notice">${t}</p>`).join(''):'<p class="green">✓ All '+(m.guards.length+1)+' checks passed.</p>'}</div>
+ <div class="op-actions"><button id="editRow" ${preview?'disabled':''}>Edit</button><button class="primary" id="approve" ${!preview&&v.status==='Ready'?'':'disabled'}>${s.approved.includes(r.id)&&!v.issues.length?m.done+' ✓':m.action}</button></div></div>`
+  $('#approve').onclick=()=>{if(!preview){ops.approve(s,r.id);showWorkspaces()}}
+  $('#editRow').onclick=()=>{if(!preview)editJob(s,r)}
+ }
+ if(mapMode)MapView.attach(s,inspect)
+ else inspect(s.limit)
+ all('.lane[data-job]').forEach(b=>b.onclick=()=>{
   s.selected=b.dataset.job;showWorkspaces()
   if(window.matchMedia?.('(max-width:870px)').matches)$('.details').scrollIntoView({block:'start'})
   else $('[data-job="'+s.selected+'"]').focus({preventScroll:true})
  })
- $('#approve').onclick=()=>{ops.approve(s,r.id);showWorkspaces()}
  $('#helpOps').onclick=workspaceGuide
- $('#editRow').onclick=()=>editJob(s,r)
  $('#addRow').onclick=()=>editJob(s)
  $('#policy').onclick=()=>editPolicy(s)
  $('#blueprint').onclick=()=>modal(`<div class="label">WORKSPACE DEFINITION</div><h2>${m.company}</h2><p>The renderer reads these fields, resources and checks to generate the schedule and form. Every definition also checks for overlapping bookings on the same resource.</p><pre>${safe(JSON.stringify({...m,seed:undefined,currentLimit:s.limit},null,2))}</pre>`)
