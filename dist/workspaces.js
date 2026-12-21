@@ -25,7 +25,7 @@ function showWorkspaces(){
  main.innerHTML=`
  <section class="ops">
 
- <div class="release-tools"><button id="versions">Saved versions</button><button class="link" id="tryInterview">Try guided onboarding →</button></div><div class="switchers">${companies.map(({model:t},i)=>`<button data-sector="${i}" aria-pressed="${sector===i}"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="${t.icon}"/></svg><span><b>${t.title}</b><small>${t.company}</small></span></button>`).join('')}<button id="buildNew"><span aria-hidden="true">＋</span> Generate workspace</button></div>
+ <div class="release-tools"><button id="scenario">Simulate delay ↗</button><button id="versions">Saved versions</button><button class="link" id="tryInterview">Try guided onboarding →</button></div><div class="switchers">${companies.map(({model:t},i)=>`<button data-sector="${i}" aria-pressed="${sector===i}"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><path d="${t.icon}"/></svg><span><b>${t.title}</b><small>${t.company}</small></span></button>`).join('')}<button id="buildNew"><span aria-hidden="true">＋</span> Generate workspace</button></div>
  <div class="heading"><div><div class="label"><i></i> ${m.company} &nbsp; / &nbsp; ${m.location} &nbsp; · &nbsp; Synthetic</div><h1>${m.board}</h1></div>
  <div class="op-actions"><button id="policy">${policy} · ${s.limit} ${unit} ↗</button><button class="primary" id="addRow">+ Add ${m.item.toLowerCase()}</button></div></div>
  <div class="grid">
@@ -39,6 +39,7 @@ function showWorkspaces(){
  </section>
  <section class="panel details"></section>
  </div><p class="opsNote">Simulation only · One day, local time · Policy v${s.version} · <button class="link" id="helpOps">How it works ↗</button></p></section>`
+ $('#scenario').onclick=()=>lab(s)
  $('#versions').onclick=versionLibrary
  $('#tryInterview').onclick=()=>launchInterview(Interview.demo)
  $('#buildNew').onclick=()=>builderView()

@@ -6,7 +6,7 @@ let error
 w.addEventListener('error',e=>error=e.message)
 get('dialog').showModal=function(){this.open=true};get('dialog').close=function(){this.open=false}
 w.HTMLElement.prototype.scrollIntoView=()=>{}
-w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('map.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('interview.js')+'\n'+read('conversation.js')+'\n'+read('builder.js')+'\n'+read('documents.js')+'\n'+read('inbox.js')+'\n'+read('vault.js')+'\n'+read('studio.js'))
+w.eval(read('engine.js')+'\n'+read('discovery.js')+'\n'+read('operations.js')+'\n'+read('map.js')+'\n'+read('workspaces.js')+'\n'+read('compiler.js')+'\n'+read('interview.js')+'\n'+read('conversation.js')+'\n'+read('builder.js')+'\n'+read('documents.js')+'\n'+read('inbox.js')+'\n'+read('vault.js')+'\n'+read('scenario.js')+'\n'+read('lab.js')+'\n'+read('studio.js'))
 click('[data-page="0"]');assert.equal(get('.sum').textContent,'€1,280')
 input('#quantity',9);assert.equal(get('.sum').textContent,'€720')
 click('#find');click('.close');click('#decide');input('#answer','1280');click('form button')
@@ -110,3 +110,7 @@ input('[name=metric]','Duration');get('[name=direction]').value='<=';input('[nam
 click('#respond .primary');click('#finishInterview');click('#accept');click('#generate')
 assert.equal(get('h1').textContent,'Class schedule')
 assert(!error,error);console.log('Interview controls passed')
+click('[data-page="4"]');click('#reset');click('#confirm');click('#scenario');click('#reserve')
+assert.match(get('.gate').textContent,/Already reserved €300/)
+input('[name=job]','L104');assert(get('#reserve').disabled);assert(!get('#override').disabled)
+click('#exitLab');console.log('Scenario controls passed')

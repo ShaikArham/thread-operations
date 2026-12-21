@@ -263,3 +263,5 @@ if(location.hash==='#generate')builderView()
 if(location.hash==='#interview')launchInterview(Interview.demo)
 
 if(location.hash==='#documents'){go(5);Inbox.loadExample()}
+
+if(location.hash==='#simulate')lab()

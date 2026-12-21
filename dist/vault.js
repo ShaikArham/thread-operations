@@ -21,7 +21,7 @@ const Vault=(()=>{
  function snapshot(s,note){
   const {documents,...model}=s.model
   return JSON.parse(JSON.stringify({name:model.company,date:new Date().toISOString(),note,
-   state:{model,rows:s.rows,limit:s.limit,approved:s.approved,history:s.history,version:s.version,selected:s.selected}}))
+   state:{model,reservations:s.reservations||[],rows:s.rows,limit:s.limit,approved:s.approved,history:s.history,version:s.version,selected:s.selected}}))
  }
  function restore(entry,current){
   const s=JSON.parse(JSON.stringify(entry.state)),key=s.model.key
@@ -33,6 +33,7 @@ const Vault=(()=>{
   if(!s.rows.length||s.rows.some((r,i)=>r.id!==model.prefix+(101+i)))throw Error('Invalid records.')
   s.selected=s.rows[0].id
   s.approved=[]
+  if(current)s.reservations=current.reservations||[]
   s.version=Math.max(Number(s.version),current?.version||0)+1
   if(!Number.isSafeInteger(s.version))throw Error('Invalid revision.')
   s.history=[...(current?.history||s.history),{event:'restored',id:'#'+Number(entry.id),version:s.version,at:new Date().toISOString()}]
