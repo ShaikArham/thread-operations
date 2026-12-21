@@ -10,8 +10,8 @@
 .rmSplit.ledger{grid-template-columns:minmax(245px,1fr) 2fr}
 .rmActions,.rmLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
 .rmLine{justify-content:space-between}
-#room button{border:1px solid #cddfda;padding:10px 14px;min-height:44px;background:white;color:#17453f;border-radius:12px;font-size:14px;font-weight:700;transition:background .2s,transform .2s}
-#room button:hover,#room .chosen{background:#d9f7e9;transform:translateY(-1px)}
+#room button:not([data-node]){border:1px solid #cddfda;padding:10px 14px;min-height:44px;background:white;color:#17453f;border-radius:12px;font-size:14px;font-weight:700;transition:background .2s,transform .2s}
+#room button:not([data-node]):hover,#room .chosen{background:#d9f7e9;transform:translateY(-1px)}
 #room .solid{background:#114840;color:white}
 #room .solid:hover{background:#186356}
 #room .danger{color:#a03933}
@@ -30,8 +30,6 @@
 #room .rmMeta{padding:10px 18px;background:#e8f1ec;border-radius:16px}
 #room .rmMeta label{margin:0;max-width:100%}
 #room textarea{width:100%;display:block;border:1px solid #bdd4cc;background:#fbfdfc;padding:14px;border-radius:10px;font:16px monospace;min-height:110px}
-#room #sharedMap .flowArt button{padding:0;border:0;background:transparent}
-#room #sharedMap .flowArt button:hover{transform:none}
 #room #sharedMap .atlasIntro h1{font-size:clamp(24px,3vw,40px)}
 #room #sharedMap .atlasBar{display:none}
 #room #sharedMap .atlasLinks button{white-space:normal}
@@ -42,3 +40,10 @@
 #room .rmTask form{margin:6px 0 0}
 #room .rmTask select{flex:1;min-width:120px}
 #room .rmTask q{display:block;margin-top:8px}
+#room .rmStage{padding:10px 0;border-bottom:1px solid #e6eeea}
+#room .rmStage summary{cursor:pointer;font-size:14px;font-weight:650}
+.rmStage summary span{display:block;height:9px;background:#edf3f0;border-radius:20px;margin-top:8px;overflow:hidden}
+.rmStage summary i{display:block;height:100%;background:#167665;border-radius:20px}
+.rmStage:nth-of-type(3) summary i{background:#bd7135}
+#room .rmTabs button{font-size:13px;padding:8px 11px;min-height:40px}
+@media(max-width:600px){#room .rmTabs{gap:5px}#room .rmTabs button{font-size:12px;padding:7px 9px}#room .rmMeta{padding:8px 12px}#room .rmMeta label{width:100%}#room .rmMeta select{font-size:14px}}

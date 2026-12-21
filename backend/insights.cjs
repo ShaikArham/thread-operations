@@ -16,6 +16,14 @@ function inspect(book){
   const reason=o.returnReason?'Returned by Accounts':!p.ok?'Check agreement':p.policy===2&&o.a<o.s?'Full invoice on hold':o.a<o.s?'Disputed weight':o.submission&&!o.assignee?'Reviewer needed':null
   if(reason)exceptions.push({id:o.id,reason})
  }
- return {evidence,exceptions}
+ const pipeline=['Awaiting delivery','Needs draft','On hold','In review','Approved'].map(label=>({label,ids:[],cents:0}))
+ for(const o of book.orders){
+  const p=Contracts.run(o,'clean')
+  const index=o.stage!=='Delivered'?0:o.approved?4:o.submission?3:!p.ok||p.policy===2&&o.a<o.s?2:1
+  const group=pipeline[index]
+  group.ids.push(o.id)
+  if(index!==0&&index!==2)group.cents+=o.approvedCents??o.submission?.amount??p.amount
+ }
+ return {evidence,exceptions,pipeline}
 }
 module.exports=inspect

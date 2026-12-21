@@ -83,6 +83,10 @@ const TeamRoom=(()=>{
  function booking(){
   return `<article><h2>Book a delivery</h2><form data-form="book"><label>Customer<select name="customer">${room.book.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></label><label>Truck<select name="truck"><option>T1</option><option>T2</option></select></label>${num('slot','Departure hour',14,6,19)+num('tonnes','Tonnes',20,1,100)+num('rate','Euro per tonne',80,0.01,10000,0.01)}<button class="solid">Book delivery</button></form></article>`
  }
+ function dashboard(){
+  const stages=room.insights?.pipeline||[]
+  return `<div class="rmSplit"><article><small>Current register · ${room.book.orders.length} orders</small><h2>Delivery pipeline</h2>${stages.map(({label,ids,cents},i)=>`<details class="rmStage"><summary>${label} · ${ids.length} ${[0,2].includes(i)?'':' · '+euro(cents)}<span><i style="width:${100*ids.length/room.book.orders.length}%"></i></span></summary><div class="rmActions">${ids.map(id=>btn('open/'+id,'#'+id)).join('')||'No orders'}</div></details>`).join('')}<p>Open a stage to inspect its orders. Amounts represent fictional draft values. Held and undelivered orders are excluded from amounts.</p></article>${exceptions()}</div>`
+ }
  function tasks(){
   const mine=room.book.orders.filter(o=>o.assignee===room.me)
   const waiting=room.book.orders.filter(o=>!o.assignee&&!o.approved)
@@ -168,15 +172,19 @@ const TeamRoom=(()=>{
    selected=lastOrder=o.id
    if(!tabs.includes(tab)&&tab!=='New delivery')tabs.unshift(tab)
   }
+  if(!tabs.includes('Dashboard'))tabs.push('Dashboard')
   if(!tabs.includes('Exceptions'))tabs.push('Exceptions')
   if(!tabs.includes('Tasks'))tabs.push('Tasks')
   if(room&&canEdit())tabs.push('New delivery')
   const host=$('#roomBody')
   if(!room){host.innerHTML=start();info('');return}
   const o=room.book.orders.find(x=>x.id===selected)
-  const panels={Exceptions:exceptions,Tasks:tasks,Orders:orders,People:people,Activity:()=>'<article><h2>Recent activity</h2>'+events()+'</article>','New delivery':booking,Evidence:()=>evidence(o),Replay:()=>replay(o),Data:exchange,Tools:tools,Overview:()=>'<div id="sharedMap"></div>'}
-  host.innerHTML=`<div class="rmLine rmMeta"><label>Working order<select id="rmOrder">${room.book.orders.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>#${x.id} · ${person(x.customer)} · ${status(x)}</option>`).join('')}</select></label><small>${role()} · ${nameOf(room.me)} · Revision ${room.rev}</small>${btn('local','Local demo')}</div><div class="rmActions">${tabs.map(t=>btn('tab/'+t,t==='Tasks'?t+' · '+room.book.orders.filter(o=>o.assignee===room.me).length:t,t===tab?'solid':'')).join('')}</div>${panels[tab]()}`
-  $('#rmOrder').onchange=e=>{selected=e.target.value;draw()}
+  const panels={Dashboard:dashboard,Exceptions:exceptions,Tasks:tasks,Orders:orders,People:people,Activity:()=>'<article><h2>Recent activity</h2>'+events()+'</article>','New delivery':booking,Evidence:()=>evidence(o),Replay:()=>replay(o),Data:exchange,Tools:tools,Overview:()=>'<div id="sharedMap"></div>'}
+  host.innerHTML=`<div class="rmLine rmMeta"><label>Working order<select id="rmOrder">${room.book.orders.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>#${x.id} · ${person(x.customer)} · ${status(x)}</option>`).join('')}</select></label><small>${role()} · ${nameOf(room.me)} · Revision ${room.rev}</small>${btn('local','Local demo')}</div><div class="rmActions rmTabs">${tabs.map(t=>btn('tab/'+t,t==='Tasks'?t+' · '+room.book.orders.filter(o=>o.assignee===room.me).length:t,t===tab?'solid':'')).join('')}</div>${panels[tab]()}`
+  $('#rmOrder').onchange=e=>{
+   if(dirty&&!confirm('Discard unsaved input?')){e.target.value=selected;return}
+   selected=e.target.value;draw()
+  }
   if(tab==='Overview')overview(room.book,$('#sharedMap'),selected)
   if(tab==='Replay')runReplay(o)
   info('')

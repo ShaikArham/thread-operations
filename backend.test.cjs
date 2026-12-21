@@ -147,3 +147,15 @@ test('disputed approval distinguishes rules and correction removes its evidence'
  assert.equal(result.insights.evidence[0].count,0)
  assert.equal(result.insights.evidence[0].examples.length,4)
 })
+test('pipeline partitions the ledger and excludes unconfirmed amounts',async()=>{
+ const client=setup(),a=client(),r=client()
+ const first=await a('create',{},201)
+ const stages=first.insights.pipeline
+ assert.deepEqual(stages.map(x=>x.ids.length),[1,3,0,0,0])
+ assert.equal(stages[1].cents,375000)
+ await r('join',{invite:(await a('invite',{role:'Accounts',rev:1})).invite})
+ await a('submit',{rev:3,id:'103'})
+ const done=await r('approve',{id:'103',rev:4})
+ assert.equal(done.insights.pipeline[4].cents,144000)
+ assert.equal(done.insights.pipeline[1].cents,231000)
+})
