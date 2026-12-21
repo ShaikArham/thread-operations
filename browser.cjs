@@ -10,7 +10,10 @@ async function run(browser,width,height){
  const issues=[]
  page.on('pageerror',e=>issues.push(e.message))
  page.setDefaultTimeout(7500)
- const click=selector=>touch?page.tap(selector):page.click(selector)
+ const click=async selector=>{
+  if(selector.startsWith('[data-route')&&width<=1100)await page.click('#sideMenu')
+  await (touch?page.tap(selector):page.click(selector))
+ }
  const text=async(selector,re)=>assert.match(await page.innerText(selector),re)
  async function check(name){
   await page.evaluate(()=>document.fonts.ready)
@@ -22,6 +25,14 @@ async function run(browser,width,height){
   await page.goto(url)
   await page.waitForSelector('#startDemo')
   await check('home')
+  await click('[data-step="3"]')
+  await text('#stepInfo',/agreement/)
+  await click('[data-group="0"]')
+  await text('#byStatus',/104/)
+  assert.equal(page.url(),url)
+  await click('[data-group="2"]')
+  await click('[data-pick="103"]')
+  await check('desk')
   await text('.draftTotal',/1,440/)
   await click('#approveLoad')
   await text('.totals',/1,440/)
@@ -42,7 +53,7 @@ async function run(browser,width,height){
   await text('#changes',/approve/i)
   await page.selectOption('#filterOrder','102')
   await check('activity')
-  await click('[data-route=""]')
+  await click('[data-route="deliveries"]')
   await text('.draftTotal',/1,480/)
   await page.reload()
   await text('.draftTotal',/1,440/)

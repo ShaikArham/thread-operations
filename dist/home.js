@@ -186,7 +186,8 @@ function home(){navigate('')}
 function navigate(route,write=true){
  if(dialog.open)dialog.close()
  if(write&&location.hash.slice(1)!==route&&['http:','https:'].includes(location.protocol))history.pushState(null,'',route?'#'+route:location.pathname+location.search)
- const current=['','company','documents','team','activity','about','import'].includes(route)?route:'lab'
+ toggleRail(false)
+ const current=['','deliveries','company','documents','team','activity','about','import'].includes(route)?route:'lab'
  all('.sections a').forEach(el=>el.setAttribute('aria-current',el.dataset.route===current?'page':'false'))
  const title=$('.sections [aria-current=page]')?.textContent||'Delivery desk'
  document.title='Thread · '+title
@@ -199,8 +200,52 @@ function navigate(route,write=true){
   go(n)
   if(n===5&&!Inbox.hasFiles())Inbox.loadExample()
  }else{
-  const views=new Map([['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
-  ;(views.get(route)||landing)()
+  const views=new Map([['',overview],['deliveries',landing],['about',aboutPage],['activity',activityPage],['lab',gallery],['classic',classic],['tour',()=>stepsView(0)],['company',firmView],['team',teamView],['benchmark',benchView],['import',importView],['simulate',lab],['ask',askView],['generate',builderView],['interview',()=>launchInterview(Interview.demo)]])
+  ;(views.get(route)||overview)()
  }
  if(['http:','https:'].includes(location.protocol)){window.scrollTo(0,0);if(!dialog.open)main.focus({preventScroll:true})}
 }
+function overview(){
+ page=-1
+ $('#source').textContent='Synthetic data · Session only'
+ const orders=firm.orders,t=Company.totals(firm)
+ const groups=[
+ ['Scheduled','#a1b8c2',o=>o.stage==='Scheduled'],
+ ['On the road','#d78732',o=>o.stage==='Dispatched'],
+ ['To review','#3e9b86',o=>o.stage==='Delivered'&&!o.approved&&o.actual==null],
+ ['Approved','#104a47',o=>o.approved||o.actual!=null]]
+ const steps=[['import','Import','Check a spreadsheet for duplicates before using it as a new ledger.'],['company','Dispatch','Schedule a truck and confirm what arrived.'],['documents','Documents','Compare sample invoices with dockets. These sample files are separate from the dispatch ledger.'],['deliveries','Deliveries','Check the agreement and approve a draft for the accepted weight.'],['activity','Activity','Filter corrections and approvals by order, or export the session ledger.']]
+ main.innerHTML=`<div class="hub overview">
+ <div class="overviewTop"><h1>Overview</h1><span>Ferrybank Aggregates &nbsp; / &nbsp; Synthetic data</span></div>
+ <section class="summaryBand"><div><div class="overline">Order 103 · Canal Civil</div><h2>From dispatch<br>to invoice</h2><p>20 tonnes delivered. 16 accepted.<br>How much should accounts bill?</p>
+ <div class="quick"><button id="reel">Play film</button><button id="startDemo">Order walkthrough</button></div></div><img src="yard.svg" alt="Ferrybank tipper truck"></section>
+ <div class="overviewGrid"><section class="ovPanel"><div class="overviewTop"><h3>Order status</h3><span>${orders.length} total</span></div>
+ <div class="breakdown">${groups.map(([label,color,filter],j)=>`<button data-group="${j}" style="--key:${color}" aria-pressed="${j===2}"><span>${label}</span><b>${orders.filter(filter).length}</b><i><em style="width:${100*orders.filter(filter).length/orders.length}%"></em></i></button>`).join('')}</div>
+ <div id="byStatus" aria-live="polite"></div></section>
+ <section class="ovPanel"><h3>Billing summary</h3><div class="metrics"><span>Order value<b>${euro(t.exposure)}</b></span><span>Approved drafts<b>${euro(t.ready)}</b></span></div><p>${t.held} awaiting approval · Excludes VAT</p><button class="reportLink" data-to="activity">Decision history →</button></section></div>
+ <section class="ovPanel workflow"><h3>Order workflow</h3><div class="pathway">${steps.map(([path,label],j)=>`<button aria-pressed="${j===0}" data-step="${j}"><small>0${j+1}</small>${label}</button>`).join('')}</div><div id="stepInfo" aria-live="polite"></div></section></div>`
+ function selectStatus(i){
+  all('[data-group]').forEach((el,j)=>el.setAttribute('aria-pressed',j===i))
+  const list=orders.filter(groups[i][2])
+  $('#byStatus').innerHTML=list.map(o=>`<button data-pick="${safe(o.id)}">#${safe(o.id)} · ${o.s} t</button>`).join('')||'No orders in this stage.'
+  all('[data-pick]').forEach(b=>b.onclick=()=>{focusOrder=b.dataset.pick;navigate(firm.mapping?'company':'deliveries')})
+ }
+ function choose(i){
+  all('[data-step]').forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
+  const [route,label,desc]=steps[i]
+  $('#stepInfo').innerHTML=`<p>${desc}</p><button class="reportLink">Open ${label} →</button>`
+  $('#stepInfo button').onclick=()=>navigate(route)
+ }
+ selectStatus(2);choose(0)
+ all('[data-group]').forEach((b,i)=>b.onclick=()=>selectStatus(i))
+ all('[data-step]').forEach((b,i)=>b.onclick=()=>choose(i))
+ $('[data-to]').onclick=()=>navigate('activity')
+ $('#startDemo').onclick=()=>{trial=newTrial();navigate('demo')}
+ $('#reel').onclick=watchFilm
+}
+function toggleRail(open){
+ $('#sideMenu').setAttribute('aria-expanded',open)
+ document.body.classList.toggle('railOpen',open)
+ if(open) $('.sections a').focus()
+}
+

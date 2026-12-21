@@ -2,13 +2,13 @@
 
 **What should a supplier bill when a customer disputes four tonnes?**
 
-[Open the delivery desk](https://thread-operations.graciouscardinal64.chatgpt.site/) · [Watch 22 seconds](https://thread-operations.graciouscardinal64.chatgpt.site/thread.mp4) · [Read the case study](CASE-STUDY.md)
+[Open the overview](https://thread-operations.graciouscardinal64.chatgpt.site/) · [Watch 22 seconds](https://thread-operations.graciouscardinal64.chatgpt.site/thread.mp4) · [Read the case study](CASE-STUDY.md)
 
 ![A Ferrybank Aggregates tipper truck](dist/yard.svg)
 
 Ferrybank’s old invoices all match the signed weight. They also match the accepted weight. The first disputed delivery forces accounts to ask which rule the customer actually agreed to.
 
-The delivery desk opens on **order 103**. Review the agreement, change accepted weight and approve a draft. Dispatch shares the same ledger. Separate views cover dispatch, documents, import, team access and the activity log. About includes the builder profile and shares only the application URL.
+The overview shows live session totals and a five-step workflow. The delivery desk opens on **order 103**. Review the agreement, change accepted weight and approve a draft. Dispatch shares the same ledger. Separate views cover dispatch, documents, import, team access and the activity log. About includes the builder profile and shares only the application URL.
 
 The optional walkthrough uses an isolated copy of the order. Enter an estimate, check the contract and approve the draft. Then change the delivery or introduce overlapping agreements. The approval disappears until the evidence supports a fresh decision.
 

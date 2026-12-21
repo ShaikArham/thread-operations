@@ -256,6 +256,9 @@ function discoveryView(){
 }
 sector=0
 start(location.hash==='#discovery'?Discovery.fixture():sample,0)
+$('#sideMenu').onclick=()=>toggleRail(!document.body.classList.contains('railOpen'))
+$('#shade').onclick=()=>toggleRail(false)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('railOpen')){toggleRail(false);$('#sideMenu').focus()}})
 $('.brand').onclick=home
 all('.sections a').forEach(a=>a.onclick=e=>{
  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
