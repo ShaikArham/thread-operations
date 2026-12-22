@@ -17,3 +17,10 @@ const html=fs.readFileSync(index,'utf8').replace(/"(shared.js|home.js|shared.css
  return '"'+asset+'"'
 })
 fs.writeFileSync(index,html)
+
+// Keep the previous two entrypoint sets available even on static-first hosts.
+for(const asset of ['2bb98117c54f-home.js','ace61ed97668-shared.js','50ca4af72674-shared.css',
+                    '156c21deca22-home.js','53d5b7751a78-shared.js','d7c716be7a96-shared.css']){
+ const dest=path.join(out,'client',asset)
+ if(!fs.existsSync(dest))fs.copyFileSync(path.join(out,'client',asset.slice(13)),dest)
+}
