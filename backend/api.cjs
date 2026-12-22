@@ -1,3 +1,4 @@
+const passkeys=require('./passkeys.cjs')
 const inspect=require('./insights.cjs')
 const Company=require('../dist/company.js')
 const Contracts=require('../dist/contract.js')
@@ -15,7 +16,7 @@ function reply(data,session,status=200){
 function view(state,me,rev){
  const {members,invites,book,history}=state
  const people=members.map(({id,role,alias})=>({id,role,alias}))
- return {rev,documents:(state.documents||[]).map(({bytes,...metadata})=>metadata),insights:inspect(book,state.documents),holds:Object.fromEntries(book.orders.map(o=>[o.id,inspect.guard(book,o,state.documents)])),me:me.id,backupUntil:me.backup?.until,expires:me.expires,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
+ return {rev,hasPasskey:!!me.passkey,documents:(state.documents||[]).map(({bytes,...metadata})=>metadata),insights:inspect(book,state.documents),holds:Object.fromEntries(book.orders.map(o=>[o.id,inspect.guard(book,o,state.documents)])),me:me.id,backupUntil:me.backup?.until,expires:me.expires,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
 }
 function record(s,user,action,detail={},order=null){
  s.history.unshift({at:Date.now(),by:user.id,role:user.role,action,order,...detail})
@@ -165,7 +166,11 @@ async function handle(request,db){
   check(input&&typeof input.action==='string',400,'Action required.')
  }
  const {action}=input,now=Date.now(),expires=now+30*DAY
- const id=action==='create'?key():action==='join'?String(input.invite||'').split('.')[0]:raw.split('.')[0]
+ if(action==='loginOptions'){
+  check(!raw,409,'Sign out first.')
+  return reply(await passkeys.options(db,url))
+ }
+ const id=action==='login'?passkeys.identity(input.response):action==='create'?key():action==='join'?String(input.invite||'').split('.')[0]:raw.split('.')[0]
  if(!/^[a-f0-9]{32}$/.test(id)){
   if(action==='logout')return reply({},'')
   check(false,401,'No active workspace.')
@@ -184,7 +189,13 @@ async function handle(request,db){
  if(!row)return reply({error:'Workspace unavailable.'},action==='join'?undefined:'',401)
  const rev=row.revision,s=JSON.parse(row.state),auth=await digest(raw.split('.')[1]||'')
  let me=s.members.find(x=>x.hash===auth&&(!x.expires||x.expires>now))
- if(action==='join'){
+ if(action==='login'){
+  check(!raw,409,'Sign out first.')
+  me=s.members.find(m=>m.passkey&&m.passkey.id===input.response?.id)
+  check(await passkeys.verify(db,url,me,id,false,input),401,'Passkey rejected or expired.')
+  Object.assign(me,{hash,expires})
+  record(s,me,'Signed in with passkey')
+ }else if(action==='join'){
   check(!raw,409,'Use another browser profile or leave your current workspace first.')
   const token=await digest(String(input.invite))
   const invite=s.invites.find(i=>i.hash===token&&i.until>now)
@@ -221,7 +232,19 @@ async function handle(request,db){
   check(input.rev===rev,409,'Workspace changed. Refresh and review the latest version.')
  }
  let extra={}
- if(action==='join'){/* single-use invitation consumed by the revision-checked update */}
+ if(action==='registerOptions'){
+  check(!me.passkey,409,'This profile already has a passkey.')
+  return reply(await passkeys.options(db,url,me,id))
+ }
+ if(action==='register'){
+  check(!me.passkey,409,'This profile already has a passkey.')
+  check(await passkeys.verify(db,url,me,id,true,input),422,'Passkey registration unsuccessful.')
+  record(s,me,'Registered passkey')
+ }else if(action==='removeKey'){
+  check(me.backup?.until>now,422,'Create a backup code first.')
+  delete me.passkey
+  record(s,me,'Removed passkey')
+ }else if(['join','login'].includes(action)){/* credential consumed before revision-checked write */}
  else if(action==='profile'){
   const alias=typeof input.alias==='string'?input.alias.trim():''
   check(/^[A-Za-z0-9][A-Za-z0-9 _-]{1,23}$/.test(alias),422,'Use 2–24 letters, numbers, spaces, underscores or hyphens.')
@@ -234,7 +257,7 @@ async function handle(request,db){
   extra={invite}
   record(s,me,'Created sign-in code')
  }else if(action==='lock'){
-  check(me.backup?.until>now,422,'Generate a sign-in code first.')
+  check(me.passkey||me.backup?.until>now,422,'Generate a sign-in code first.')
   me.hash=null
   record(s,me,'Signed out')
  }else if(action==='logout'){
@@ -270,7 +293,7 @@ async function handle(request,db){
  else change(s,me,input)
  const result=await db.prepare('UPDATE thread_spaces SET state=?,revision=revision+1,updated=? WHERE id=? AND revision=?').bind(JSON.stringify(s),now,id,rev).run()
  check(result.meta.changes===1,409,'Someone else saved first. Refresh before retrying.')
- return ['logout','lock'].includes(action)?reply({},''):reply({...view(s,me,rev+1),...extra},action==='join'?session:undefined)
+ return ['logout','lock'].includes(action)?reply({},''):reply({...view(s,me,rev+1),...extra},['join','login'].includes(action)?session:undefined)
 }
 module.exports=async(request,db)=>{
  try{return await handle(request,db)}

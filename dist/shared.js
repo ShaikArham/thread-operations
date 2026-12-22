@@ -37,10 +37,22 @@ const TeamRoom=(()=>{
   polling=poll
   if(!poll)$('#room').inert=true
   try{
+   if(['register','login'].includes(body?.action)){
+    const register=body.action==='register'
+    const result=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:body.action+'Options',rev:room?.rev})})
+    const optionsJSON=await result.json()
+    if(!result.ok)return info(optionsJSON.error)
+    try{
+     if(!window.SimpleWebAuthnBrowser)await import('./vendor/passkey.js')
+     const response=await window.SimpleWebAuthnBrowser[register?'startRegistration':'startAuthentication']({optionsJSON})
+     if(token!==generation)return
+     body={action:body.action,response,challenge:optionsJSON.challenge}
+    }catch{return info('Passkey cancelled or unavailable. Use a private code instead.')}
+   }
    const res=await fetch('/api/workspace'+(poll?'?rev='+room.rev:''),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,rev:room?.rev})}:{cache:'no-store'})
    const data=await res.json()
    if(token!==generation)return
-   if(res.status===401&&body?.action!=='join'){if(dialog.open&&$('#roomCode'))dialog.close();const lost=!!room;room=null;mode(false);lastOrder=null;draw();if(lost)info(data.error);return}
+   if(res.status===401&&!['join','login'].includes(body?.action)){if(dialog.open&&$('#roomCode'))dialog.close();const lost=!!room;room=null;mode(false);lastOrder=null;draw();if(lost)info(data.error);return}
    if(!res.ok){
     if(res.status===409)stale=true
     info(data.error||'Unable to save. Refresh and check your order.')
@@ -50,7 +62,7 @@ const TeamRoom=(()=>{
    if(poll&&(dialog.open||dirty||$('#room')?.querySelector('input:focus,select:focus'))){stale=true;info('New changes available. Copy any unsaved text, then refresh.');return}
    room=data.book?data:null
    mode(!!room)
-   if(!room||['create','join'].includes(body?.action))selected=lastOrder=null
+   if(!room||['create','join','login'].includes(body?.action))selected=lastOrder=null
    if(['book','batch'].includes(body?.action)){selected=room.book.orders.at(-1).id;tab='Orders'}
    if(!room)tab='Orders'
    draw()
@@ -62,7 +74,7 @@ const TeamRoom=(()=>{
  }
  function start(){
   return `<div class="rmSplit"><article><img src="art-truck.svg" alt=""><h2>Run a delivery together</h2><p>Start with four fictional orders. Send a draft to Accounts, review the agreement on another device and see the decision here.</p>${btn('create','Create workspace','solid')}<p>Saved separately from the local demo. Keep your browser cookie and generate a recovery code in People.</p></article>
-  <article><img src="art-check.svg" alt=""><h2>Join a teammate</h2><form data-form="join"><label>Invitation or sign-in code<input required name="invite" autocomplete="off" type="password" placeholder="Paste private code"></label><button>Join workspace</button></form><p>Each browser profile holds one seat for up to 30 days per sign-in. Anyone with the code can claim it.</p></article></div>`
+  <article><img src="art-check.svg" alt=""><h2>Join a teammate</h2><form data-form="join"><label>Invitation or sign-in code<input required name="invite" autocomplete="off" type="password" placeholder="Paste private code"></label><button>Join workspace</button></form><div class="rmActions">${btn('login','Sign in with passkey')}</div><p>Each browser profile holds one seat for up to 30 days per sign-in. Anyone with the code can claim it.</p></article></div>`
  }
  function nameOf(id){
   const m=room.people.find(m=>m.id===id)
@@ -73,7 +85,8 @@ const TeamRoom=(()=>{
   return `<article><h2>Workspace access</h2>${room.people.map(m=>`<div class="rmLine"><b>${m.role} · ${m.id}${m.alias?' · '+safe(m.alias):''}${m.id===room.me?' · You':''}</b>${owner()&&m.id!==room.me?btn('revoke/'+m.id,'Remove'):''}</div>`).join('')}
   <h3>My profile</h3><form data-form="profile"><label>Fictional alias<input name="alias" maxlength="24" minlength="2" required value="${safe(mine.alias||'')}" placeholder="Yard lead"></label><button>Save alias</button></form>
   <p>${room.expires?'Session expires '+time(room.expires)+'. ':''}A sign-in code restores this seat on another device. Generating one replaces your previous code. Keep it private.</p>
-  <div class="rmActions">${btn('backup','Create sign-in code')}${room.backupUntil>Date.now()?btn('lock','Sign out'):''}</div>
+  <div class="rmActions">${btn('backup','Create sign-in code')}${room.hasPasskey||room.backupUntil>Date.now()?btn('lock','Sign out'):''}</div>
+  <h3>Passkey</h3><p>Use your device unlock to return to this workspace. Keep a backup code in case you lose access.</p>${room.hasPasskey?btn('removeKey','Remove passkey'):btn('register','Add passkey')}
   ${owner()?`<h3>Invite a teammate</h3><p>Dispatch manages deliveries. Accounts approves or returns drafts. Viewers can read orders and notes.</p><div class="rmActions">${['Accounts','Dispatch','Viewer'].map(r=>btn('invite/'+r,'Invite '+r)).join('')}</div>
   ${room.invites.map(i=>`<div class="rmLine">${i.role} code expires ${time(i.until)}${btn('revoke/'+i.id,'Cancel code')}</div>`).join('')}
   <h3>Owner recovery</h3><p>Generate one private backup code before clearing cookies. Replacing it cancels any previous code. Using it moves ownership to that browser.</p><div class="rmActions">${btn('invite/Owner','Generate recovery code')+btn('delete','Delete workspace','danger')}</div>`:btn('logout','Leave workspace')}</article>`
@@ -289,7 +302,7 @@ const TeamRoom=(()=>{
     return
    }
    if(stale)return info('Refresh before saving. Copy any unsaved text first.')
-   const warning={removeFile:'Remove this saved file for everyone?',lock:'Have you saved your private sign-in code? This will end your session.',delete:'Permanently delete all shared orders and access for everyone?',logout:'Leave this room? You will need a new code.',revoke:'Remove this access immediately?',approve:'Approve this draft for the shared ledger?'}
+   const warning={removeKey:'Remove passkey access from this profile?',removeFile:'Remove this saved file for everyone?',lock:'Check you have a passkey or private sign-in code. This ends your session.',delete:'Permanently delete all shared orders and access for everyone?',logout:'Leave this room? You will need a new code.',revoke:'Remove this access immediately?',approve:'Approve this draft for the shared ledger?'}
    if(warning[action]&&!confirm(warning[action]))return
    sync({action,id:selected,role:arg,target:arg,note:root.querySelector('[name=note]')?.value,value:root.querySelector('[name=value]')?.valueAsNumber})
   }

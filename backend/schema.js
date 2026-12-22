@@ -6,3 +6,7 @@ const spaces = sqliteTable('thread_spaces', {
  updated: integer('updated').notNull()
 })
 module.exports={spaces}
+module.exports.challenges=sqliteTable('thread_challenges',{
+ id:text('id').primaryKey(),
+ expires:integer('expires').notNull()
+})

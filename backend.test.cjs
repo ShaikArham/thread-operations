@@ -4,7 +4,7 @@ const api=require('./backend/api.cjs')
 const origin='https://thread.example'
 function setup(){
  const sql=new DatabaseSync(':memory:')
- sql.exec(fs.readFileSync('drizzle/'+fs.readdirSync('drizzle').find(f=>f.endsWith('.sql')),'utf8'))
+ for(const f of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sql.exec(fs.readFileSync('drizzle/'+f,'utf8'))
  const db={prepare(q){return {bind(...v){return {first:()=>sql.prepare(q).get(...v),run:()=>({meta:sql.prepare(q).run(...v)})}}}}}
  return function browser(){
   let cookie=''
@@ -188,4 +188,19 @@ test('owner controls recheck pending drafts, resolve proof holds and preserve ap
  const result=await a('guard',{...guard,limit:0,rev:7})
  assert.equal(result.holds[id],'')
  assert.equal(result.book.orders[2].approvedCents,144000)
+})
+test('passkey enrolment requires a seat and consumes challenges on failure',async()=>{
+ const client=setup(),a=client(),other=client()
+ await other('registerOptions',{},401)
+ await a('create',{},201)
+ const opts=await a('registerOptions',{rev:1})
+ assert.equal(opts.authenticatorSelection.userVerification,'required')
+ assert.equal(opts.rp.id,'thread.example')
+ const attempt={rev:1,challenge:opts.challenge,response:{}}
+ await a('register',attempt,422)
+ await a('register',attempt,422)
+ assert.equal((await a()).hasPasskey,false)
+ const login=await other('loginOptions')
+ assert.equal(login.userVerification,'required')
+ await other('login',{challenge:login.challenge,response:{}},401)
 })
