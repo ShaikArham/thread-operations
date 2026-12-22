@@ -139,7 +139,7 @@ const TeamRoom=(()=>{
   return `<div class="rmSplit ledger"><article class="rmList"><h2>${screen==='company'?'Truck schedule':screen==='deliveries'?'Billing queue':'Deliveries'}</h2><input id="rmSearch" type="search" aria-label="Filter deliveries" placeholder="Find an order or customer"><small id="rmMatches" role="status"></small>${rows.map(x=>btn('open/'+x.id,`<b>#${x.id} · ${person(x.customer)}</b><small>${x.truck} · ${x.slot}:00 · ${status(x)}</small>`,x===o?'chosen':'')).join('')}</article>
   <article id="rmDetail"><img class="rmArt" alt="" src="art-${o.approved?'check':o.stage==='Delivered'?'invoice':'truck'}.svg"><small>${status(o)} · ${o.truck} / ${o.slot}:00</small><h2>#${o.id} · ${person(o.customer)}</h2>
   <p>${o.s} t booked · ${euro(o.rate)}/t · Docket ${o.ref}</p>${journey(o)}
-  ${o.stage==='Delivered'?`<div class="rmBill"><small>${o.a} of ${o.s} t accepted · ${o.approved?'Approved':'Draft'}</small><strong>${hold?'On hold':euro(p.amount)}</strong>${hold?'Resolve the disputed quantity before submitting.':p.evidence[0].id+' · '+p.evidence[0].text}</div>`:''}
+  ${o.stage==='Delivered'?`<div class="rmBill"><small>${o.a} of ${o.s} t accepted · ${o.approved?'Approved':'Draft'}</small><strong>${room.holds?.[o.id]||hold?'On hold':euro(o.approvedCents??p.amount)}</strong>${room.holds?.[o.id]?'Check the customer controls below.':hold?'Resolve the disputed quantity before submitting.':p.evidence[0].id+' · '+p.evidence[0].text}</div>`:''}
   <div class="rmActions">${actions}</div>${assignment(o)}
   ${role()==='Viewer'?'<p>Read-only access</p>':'<label>Handover note · Required to return or reopen<input name="note" maxlength="180" placeholder="Use fictional details only"></label>'+btn('note','Add note')}
   ${o.approvedBy?`<p>Approved by ${nameOf(o.approvedBy)} · ${o.approvalProof?.length||0} checked docket(s)</p>`:''}<h3>Order history</h3>${events(o.id)}</article></div>`
@@ -232,7 +232,7 @@ const TeamRoom=(()=>{
   if(!tabs.includes('Tasks'))tabs.push('Tasks')
   if(room&&canEdit())tabs.push('New delivery')
   const host=$('#roomBody')
-  if(!room){host.innerHTML=start();info('');return}
+  if(!room){$('#room h1').textContent='Team room';host.innerHTML=start();info('');return}
   $('#room h1').textContent=({Dashboard:'Dashboard',Tasks:'My tasks',Exceptions:'Exceptions','New delivery':'New delivery',Replay:'Rule replay',Evidence:'Documents',People:'Team',Activity:'Activity',Orders:['company','orders','deliveries'].includes(screen)?screens[screen]:'Orders'})[tab]||screens[screen]
   if(screen==='shared'&&tab==='Orders')$('#room h1').textContent='Team room'
   const o=room.book.orders.find(x=>x.id===selected)
@@ -252,7 +252,7 @@ const TeamRoom=(()=>{
   }
   const currentTab=$('.rmTabs [aria-pressed=true]')
   if(currentTab)currentTab.parentElement.scrollLeft=Math.max(0,currentTab.offsetLeft-currentTab.parentElement.offsetLeft-12)
-  if(tab==='Overview')overview(room.book,$('#sharedMap'),selected)
+  if(tab==='Overview')overview(room.book,$('#sharedMap'),selected,room.holds?.[selected])
   if(tab==='Replay')runReplay(o)
   if($('#rmFile'))$('#rmFile').onchange=e=>extract(e.target,o)
   info('')

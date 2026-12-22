@@ -141,7 +141,7 @@ function aboutPage(){
  ['Portfolio','Analytics and business systems','https://arham-bi.vercel.app/']]
  main.innerHTML=`<div class="hub profilePage"><div class="summaryBand"><div><h1>About Thread</h1><p>From a delivery docket to a reviewed invoice.</p><div class="quick">${filmPair()}</div></div><img src="yard.svg" alt=""></div>
  <section class="lower bio" id="about"><div><div class="overline">The problem</div><h2>Which tonnes count?</h2></div>
- <div><p>A signed docket says what arrived. It rarely tells accounts what to charge when a customer disputes part of the load. Thread checks the dated agreement against worked examples, shows the calculation and leaves approval with a person.</p><p>Ferrybank and its records are fictional. This independent application runs in your browser. A shared link opens a fresh desk without your changes or files.</p><div class="quick"><button id="shareDesk">Share Thread ↗</button><a href="thread.mp4" download="Thread.mp4">Product film ↓</a><a href="why.mp4" download="Why-Thread.mp4">Why Dubsof ↓</a></div><output id="shareNote"></output></div></section>
+ <div><p>A signed docket says what arrived. It rarely tells accounts what to charge when a customer disputes part of the load. Thread checks the dated agreement against worked examples, shows the calculation and leaves approval with a person.</p><p>Ferrybank and its records are fictional. The sample desk runs locally. Team room saves shared records and any files you choose to attach. Sharing the public link never grants access to your workspace.</p><div class="quick"><button id="shareDesk">Share Thread ↗</button><a href="brief.pdf" target="_blank" rel="noopener">Case study ↗</a><a href="founder.mp4" download="Thread-Case.mp4">Case film ↓</a><a href="thread.mp4" download="Thread.mp4">Product film ↓</a><a href="why.mp4" download="Why-Thread.mp4">Why Dubsof ↓</a></div><output id="shareNote"></output></div></section>
  <section class="lower bio" id="motivation"><div><div class="overline">Why Dubsof?</div><h2>Learning the exceptions</h2></div><div><p>In <a href="https://dubsof.com/letter" target="_blank" rel="noopener">their founders’ letter</a>, Dubsof describe learning how businesses work in person. That made me wonder which questions an invoice history could leave unanswered.</p><p>Thread is my independent exploration of that question. Dubsof did not commission or endorse it.</p><button id="storyFilm">Watch the builder story</button></div></section>
  <section class="lower bio" id="builder"><div><div class="overline">About the builder</div><h2>Shaik Arham Saquib</h2><a href="https://github.com/ShaikArham" target="_blank" rel="noopener">GitHub ↗</a></div>
  <div><p>I’m based in Dublin and hold an MSc in Computing (Data Analytics) from DCU. My work at Hitachi Digital Services involved SQL, Oracle reporting and investigating problems in business systems.</p><p>I built Thread around a question I care about. When the numbers disagree, can the person making the decision see exactly why?</p></div></section>
@@ -317,25 +317,30 @@ function navigate(route,write=true){
  renderContext(shared?'shared':route)
  if(['http:','https:'].includes(location.protocol)){window.scrollTo(0,0);if(!dialog.open)main.focus({preventScroll:true})}
 }
-function overview(book=firm,target=main,id=focusOrder){
+function overview(book=firm,target=main,id=focusOrder,controlHold=''){
  page=-1
  if(target===main)$('#source').textContent='Fictional records · This session only'
  const records=reviewOrders(book)
  const base=records.find(x=>x.o.id===id)||records.find(x=>x.flag)||records[0]
  const {o,customer,proof,status}=base
  const delivered=o.stage==='Delivered',disputed=delivered&&o.s>o.a
- const held=status==='On hold'||status==='Check terms'
+ const held=!!controlHold||status==='On hold'||status==='Check terms'
  const imported=!!book.mapping
  const outcome=o.actual!=null?'Historical invoice':!delivered?'Awaiting delivery':held?'Review required':o.approved?'Approved draft':'Invoice draft'
  const title=imported?'How does this order reach billing?':!delivered?'What happens after dispatch?':o.approved?'What did accounts approve?':disputed?'What should we bill?':'How does a delivery become a draft?'
- const intro=imported?'Follow the imported order through its recorded quantities and the terms reviewed by accounts.':!delivered?'The load is still open. Billing waits for a confirmed delivery and the customer’s terms.':disputed?'The customer accepted only part of the load. Thread checks the delivery docket against the agreement before accounts signs off.':'Thread connects the signed docket, the customer’s acceptance and the billing agreement in a draft for accounts.'
- const rule=imported?'Review the imported terms and original record in Dispatch.':!proof?.ok?'The agreement needs review.':proof.policy===3?'The agreement bills all accepted material and half of any disputed weight.':proof.policy===2?'The agreement holds the entire invoice if any material is disputed.':proof.evidence[0].text
+ const intro=imported?'Follow the imported order through its recorded quantities and the terms reviewed by accounts.':!delivered?'The load is still open. Billing waits for a confirmed delivery and the customer’s terms.':disputed?'Past invoices agree when customers accept the whole load. A disputed delivery reveals which billing rule the business actually uses.':'Thread connects the signed docket, the customer’s acceptance and the billing agreement in a draft for accounts.'
+ const rule=imported?'Review the imported terms and original record in Dispatch.':!proof?.ok?'The agreement needs review.':proof.policy===3?'The agreement bills the accepted weight plus half the disputed weight.':proof.policy===2?'The agreement holds the entire invoice if any material is disputed.':proof.evidence[0].text
  const desk=imported?'company':'deliveries'
  const branches=[
  ['truck','Dispatch',delivered?'Delivered':o.stage,'The load leaves the yard',delivered?'The driver’s docket records the signed weight. It tells accounts what arrived, but the customer may accept less.':'Dispatch records the customer, load and truck. A delivery confirmation is still required.','Open dispatch','company'],
  ['check','Accepted',!delivered?'Pending':!o.a?'None accepted':disputed?'Part of the load':'Full load','What the customer accepted',!delivered?'Once delivery is confirmed, the team can record how much the customer accepted.':'The accepted weight is recorded separately from the signed weight. Correcting it clears any previous approval.','Review delivery',desk],
  ['doc',disputed?'Disputed':'Agreement',disputed?'Check terms':'Customer terms',disputed?'Who pays for the difference?':'Which terms apply?',rule,'Inspect evidence','orders'],
  ['invoice',outcome,!delivered?'Pending':held?'Paused':o.approved?'Recorded':o.actual!=null?'Recorded':'For accounts',o.approved?'Approval recorded':'A person makes the decision',!delivered?'A draft can only be reviewed once the load arrives.':held?'Resolve the discrepancy against the agreement before approval.':o.approved?'The decision is recorded in Activity. A correction reopens the order for review.':o.actual!=null?'The original invoice remains part of the historical ledger.':'Accounts checks the calculated draft against the agreement. Approval records the decision in the current workspace. No invoice is sent.',o.approved?'View activity':'Open order',o.approved?'activity':desk]]
+ if(controlHold){
+  branches[3][3]='What is holding the draft?'
+  branches[3][4]=controlHold+'. Review the order before sending it to Accounts.'
+ }
+ const compare=target===main&&!imported&&disputed&&proof?.ok&&proof.policy===3&&!o.approved
  const line=(d,kind)=>`<path class="road ${kind}" d="${d}"/><path class="trace ${kind}" d="${d}"/>`
  const paths=(mobile=false)=>mobile?line('M160 65 C160 156 81 110 81 210','cool')+line('M160 65 C160 156 239 110 239 210','warm')+line('M81 210 C81 310 160 261 160 355','cool')+line('M239 210 C239 310 160 261 160 355','warm'):
  line('M150 177 C320 177 292 83 495 83','cool')+line('M150 177 C320 177 292 271 495 271','warm')+line('M495 83 C692 83 680 177 850 177','cool')+line('M495 271 C692 271 680 177 850 177','warm')
@@ -343,19 +348,32 @@ function overview(book=firm,target=main,id=focusOrder){
  <div class="atlasBar"><div>Overview <span>/</span> Ferrybank Aggregates</div>${target===main?filmPair():''}</div>
  <div class="atlasIntro"><div><h1>${title}</h1><p>${intro}</p></div><button id="startDemo">Order walkthrough <span>→</span></button></div>
  <section class="canvasBox" aria-label="Interactive order flow">
- <div class="mapHead"><div><i></i>${safe(customer)}</div><span>${target===main?'Sample workspace':'Shared · #'+o.id}</span></div>
+ <div class="mapHead"><div><i></i>${safe(customer)}</div>${compare?'<div role="group" aria-label="Compare delivery scenarios" class="scenarioSwitch"><button data-case="full" aria-pressed="false">Full load</button><button data-case="partial" aria-pressed="true">Disputed load</button></div>':`<span>${target===main?'Sample workspace':'Shared · #'+o.id}</span>`}</div>
  <div class="flowArt">
  <svg class="wideMap" viewBox="0 0 1000 354" preserveAspectRatio="none" aria-hidden="true">${paths()}</svg>
  <svg class="tallMap" viewBox="0 0 320 420" preserveAspectRatio="none" aria-hidden="true">${paths(true)}</svg>
  ${branches.map(([icon,name,sub],i)=>`<button data-node="${i}" aria-pressed="false" aria-controls="explain"><img src="art-${icon}.svg" alt=""><b>${name}</b><small>${safe(sub)}</small></button>`).join('')}
  </div>
  <div class="mapKey"><span>Delivery record</span><span>Customer terms</span></div>
- <div id="explain" aria-live="polite"></div></section>
+ <div id="explain" aria-live="polite" aria-atomic="true"></div></section>
  <div class="atlasLinks"><button id="openReview"><b>Order review <span>→</span></b>Compare the docket and the agreement</button><button id="openReplay"><b>Rule replay <span>→</span></b>Test a different billing policy</button><button id="openLog"><b>Activity <span>→</span></b>Follow decisions and handovers</button></div>
  </div>`
+ let full=false
  function select(i){
   all('[data-node]').forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
   $('.flowArt').dataset.active=i
+  if(full){
+   const messages=[
+    ['Same delivery, different acceptance','Keep the signed docket and rate fixed. Imagine the customer accepted the full load.'],
+    ['All material accepted','Signed and accepted weight now match, so either quantity gives the same draft.'],
+    ['The agreement is invisible in a clean invoice','With no disputed weight, the clause about sharing a dispute never changes the bill.'],
+    ['Different rules, identical invoice','Billing the signed weight, the accepted weight or half the dispute gives the same total. This invoice alone cannot tell you which rule to migrate.']
+   ]
+   const [heading,copy]=messages[i]
+   $('#explain').innerHTML=`<div><h2>${heading}</h2><p>${copy}</p></div><button id="inspectNode">Dispute part of the load →</button>`
+   $('#inspectNode').onclick=()=>scenario(false)
+   return
+  }
   const [,,,heading,copy,action,route]=branches[i]
   $('#explain').innerHTML=`<div><h2>${safe(heading)}</h2><p>${safe(copy)}</p></div><button id="inspectNode">${action} →</button>`
   $('#inspectNode').onclick=()=>open(route)
@@ -365,6 +383,19 @@ function overview(book=firm,target=main,id=focusOrder){
   navigate(route)
   if(target===main&&route==="activity"&&$('#filterOrder')){$('#filterOrder').value=o.id;$('#filterOrder').onchange()}
  }
+ function scenario(clean){
+  full=clean
+  all('[data-case]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.case==='full')===full)))
+  $('.flowArt').classList.toggle('cleanLoad',full)
+  all('[data-node]').forEach((b,i)=>{
+   b.querySelector('b').textContent=full&&i===2?'Agreement':branches[i][1]
+   b.querySelector('small').textContent=full?['Delivered','Full load','No dispute','Same total'][i]:branches[i][2]
+  })
+  $('.atlasIntro h1').textContent=full?'Which rule made this invoice?':title
+  $('.atlasIntro p').textContent=full?'The customer accepts the full delivery. Every candidate rule produces the same amount. Switch to a disputed load to see where they diverge.':intro
+  select(full?3:2)
+ }
+ all('[data-case]').forEach(b=>b.onclick=()=>scenario(b.dataset.case==='full'))
  all('[data-node]').forEach((b,i)=>b.onclick=()=>select(i))
  select(!delivered?0:o.approved?3:2)
  $('#openReview').onclick=()=>open('orders')
