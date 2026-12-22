@@ -85,3 +85,7 @@
 #room .rmFile{margin:12px 0;padding:14px;background:#eef5f1;border-radius:12px}
 #room a{color:#106953;text-decoration:underline;font-size:14px}
 #room input[type=file]{font-size:13px;max-width:100%}
+#room .rmControls{margin-top:18px}
+#room .rmControls fieldset{margin:0;padding:0;border:0;min-width:0}
+#room .rmControls input[type=checkbox]{display:inline-block;width:18px;height:18px;vertical-align:middle;accent-color:#147362}
+#room .rmControls input[type=number]{max-width:170px}

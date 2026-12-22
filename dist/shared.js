@@ -18,7 +18,7 @@ const TeamRoom=(()=>{
  const role=()=>room.people.find(m=>m.id===room.me).role
  const owner=()=>role()==='Owner'
  const canEdit=()=>owner()||role()==='Dispatch'
- const status=o=>o.approved?'Approved':o.submission?'In review':o.returnReason?'Returned':o.stage
+ const status=o=>room.holds?.[o.id]?'On hold':o.approved?'Approved':o.submission?'In review':o.returnReason?'Returned':o.stage
  const person=id=>room.book.customers.find(c=>c.id===id).name
  const info=message=>{let node=$('#roomInfo');if(node)node.textContent=message}
  function showCode(code,role){
@@ -122,6 +122,7 @@ const TeamRoom=(()=>{
    if(o.stage==='Dispatched')actions=btn('receive','Record delivery','solid')
    if(o.stage==='Delivered')actions=(!o.approved&&!hold?btn('submit','Send to Accounts','solid'):'')+num('value','Accepted tonnes',o.a,0,o.s)+btn('correct',o.approved?'Reopen & correct':'Correct weight')
   }
+  if(room.holds?.[o.id])actions=`<p role="status">${room.holds[o.id]} · Billing blocked</p>`+btn('tab/Evidence','Check documents')+(o.submission?(role()==='Accounts'?btn('return','Return draft'):''):canEdit()?num('value','Accepted tonnes',o.a,0,o.s)+btn('correct','Correct weight'):'')
   return `<div class="rmSplit ledger"><article class="rmList"><h2>${screen==='company'?'Truck schedule':screen==='deliveries'?'Billing queue':'Deliveries'}</h2><input id="rmSearch" type="search" aria-label="Filter deliveries" placeholder="Find an order or customer"><small id="rmMatches" role="status"></small>${rows.map(x=>btn('open/'+x.id,`<b>#${x.id} · ${person(x.customer)}</b><small>${x.truck} · ${x.slot}:00 · ${status(x)}</small>`,x===o?'chosen':'')).join('')}</article>
   <article id="rmDetail"><img class="rmArt" alt="" src="art-${o.approved?'check':o.stage==='Delivered'?'invoice':'truck'}.svg"><small>${status(o)} · ${o.truck} / ${o.slot}:00</small><h2>#${o.id} · ${person(o.customer)}</h2>
   <p>${o.s} t booked · ${euro(o.rate)}/t · Docket ${o.ref}</p>${journey(o)}
@@ -172,8 +173,16 @@ const TeamRoom=(()=>{
   const rows=room.insights?.exceptions||[]
   return `<article><h2>Exceptions</h2>${rows.map(x=>`<div class="rmLine">${btn('open/'+x.id,'#'+x.id+' · '+x.reason)}<span>${person(room.book.orders.find(o=>o.id===x.id).customer)}</span></div>`).join('')||'<p>No open exceptions.</p>'}</article>`
  }
+ function controls(o){
+  const g=room.book.guards?.[o.customer]||{limit:100,proof:false,block:false}
+  return `<article class="rmControls"><small>Shared controls · ${person(o.customer)}</small><h2>When should billing stop?</h2><p>Changes apply to open orders, including pending drafts. Approved amounts stay fixed. Only the owner can change these checks.</p>
+  <form data-form="guard"><fieldset ${owner()?'':'disabled'}>${num('limit','Maximum disputed tonnes',g.limit,0,100)}
+  <label><input type="checkbox" name="proof" ${g.proof?'checked':''}> Require a matching docket</label>
+  <label><input type="checkbox" name="block" ${g.block?'checked':''}> Block conflicting evidence</label>
+  ${owner()?'<button class="solid">Save customer controls</button>':''}</fieldset></form></article>`
+ }
  function replay(o){
-  return `<div class="rmSplit"><article><small>What-if analysis · No order changes</small><h2>Test the agreement for #${o.id}</h2><label>Evidence scenario<select id="scenarioChoice">${Object.entries(Contracts.scenarios).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><div id="rmReplay"></div>${btn('tab/Evidence','Check evidence')} ${btn('tab/Orders','Open order')}</article>${discovery(o)}</div>`
+  return `<div class="rmSplit"><article><small>What-if analysis · No order changes</small><h2>Test the agreement for #${o.id}</h2><label>Evidence scenario<select id="scenarioChoice">${Object.entries(Contracts.scenarios).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><div id="rmReplay"></div>${btn('tab/Evidence','Check evidence')} ${btn('tab/Orders','Open order')}</article>${discovery(o)}</div>${controls(o)}`
  }
  function runReplay(o){
   const select=$('#scenarioChoice')
@@ -190,7 +199,7 @@ const TeamRoom=(()=>{
   return `<article><h2>Delivery register</h2><p>Download revision ${room.rev} with order status and amounts. Notes and access codes are excluded.</p>${btn('export','Export CSV','solid')}${canEdit()?`<h3>Book a batch</h3><p>Paste up to 20 fictional bookings. Columns are customer (C01 or C02), truck (T1 or T2), departure hour, tonnes and rate in cents. All rows must pass before any are saved.</p><form data-form="batch"><label>Comma-separated rows<textarea name="csv" required maxlength="1200" placeholder="C01,T1,14,20,8000"></textarea></label><button>Save bookings</button></form>`:''}<h3>Private file inspection</h3><p>Raw spreadsheets and PDFs stay on this device.</p>${btn('inspect','Open local import')}</article>`
  }
  function exportOrders(){
-  const rows=reviewOrders(room.book).map(({o,amount,status:s})=>[o.id,o.ref,o.customer,o.truck,o.slot,o.s,o.stage==='Delivered'?o.a:'',o.rate,o.submission?'In review':s,o.stage==='Delivered'&&s!=='On hold'?amount:''].join(','))
+  const rows=reviewOrders(room.book).map(({o,amount,status:s})=>[o.id,o.ref,o.customer,o.truck,o.slot,o.s,o.stage==='Delivered'?o.a:'',o.rate,room.holds?.[o.id]?'On hold':o.submission?'In review':s,o.stage==='Delivered'&&!room.holds?.[o.id]&&s!=='On hold'?amount:''].join(','))
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([['order,docket,customer,truck,hour,tonnes,accepted,rate_cents,status,draft_cents',...rows].join('\r\n')],{type:'text/csv'}))
   a.download='thread-orders-r'+room.rev+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
@@ -245,6 +254,7 @@ const TeamRoom=(()=>{
   root.onsubmit=e=>{
    e.preventDefault()
    const data=Object.fromEntries(new FormData(e.target))
+   if(e.target.dataset.form==='guard')return sync({action:'guard',customer:room.book.orders.find(o=>o.id===selected).customer,limit:+data.limit,proof:!!data.proof,block:!!data.block})
    if(e.target.dataset.form==='assign')return sync({action:'assign',id:selected,target:data.target})
    if(e.target.dataset.form==='profile')return sync({action:'profile',alias:data.alias})
    if(e.target.dataset.form==='batch'){

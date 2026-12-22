@@ -15,7 +15,7 @@ function reply(data,session,status=200){
 function view(state,me,rev){
  const {members,invites,book,history}=state
  const people=members.map(({id,role,alias})=>({id,role,alias}))
- return {rev,documents:(state.documents||[]).map(({bytes,...metadata})=>metadata),insights:inspect(book),me:me.id,backupUntil:me.backup?.until,expires:me.expires,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
+ return {rev,documents:(state.documents||[]).map(({bytes,...metadata})=>metadata),insights:inspect(book,state.documents),holds:Object.fromEntries(book.orders.map(o=>[o.id,inspect.guard(book,o,state.documents)])),me:me.id,backupUntil:me.backup?.until,expires:me.expires,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
 }
 function record(s,user,action,detail={},order=null){
  s.history.unshift({at:Date.now(),by:user.id,role:user.role,action,order,...detail})
@@ -55,6 +55,16 @@ function change(s,me,input){
  const dispatch=['Owner','Dispatch'].includes(me.role),review=me.role==='Accounts'
  const requireRole=ok=>check(ok,403,'Your role cannot perform this action.')
  const valid=(ok,msg)=>check(ok,422,msg)
+ if(action==='guard'){
+  requireRole(me.role==='Owner')
+  valid(b.customers.some(c=>c.id===input.customer),'Choose a customer.')
+  const {limit,proof,block}=input
+  valid(Number.isInteger(limit)&&limit>=0&&limit<=100&&typeof proof==='boolean'&&typeof block==='boolean','Invalid review settings.')
+  b.guards??={}
+  b.guards[input.customer]={limit,proof,block}
+  record(s,me,'Changed controls for '+input.customer,{note:'Dispute limit '+limit+' t · Docket '+(proof?'required':'optional')+' · Conflicts '+(block?'block':'warn')})
+  return
+ }
  if(action==='batch'){
   requireRole(dispatch)
   valid(Array.isArray(input.rows)&&input.rows.length>=1&&input.rows.length<=20,'Choose 1 to 20 deliveries.')
@@ -106,6 +116,8 @@ function change(s,me,input){
  }else if(action==='submit'){
   requireRole(dispatch)
   valid(o.stage==='Delivered'&&!submitted&&!o.approved,'Only delivered, open orders can be submitted.')
+  const hold=inspect.guard(b,o,s.documents)
+  valid(!hold,hold)
   const p=Contracts.run(o,'clean')
   valid(p.ok&&!(p.policy===2&&o.a<o.s),'Resolve the delivery dispute before billing.')
   delete o.returnReason
@@ -117,7 +129,9 @@ function change(s,me,input){
   requireRole(o.submission.by!==me.id)
   if(action==='return')reason()
   else{
-   const p=Contracts.run(o,'clean')
+   const hold=inspect.guard(b,o,s.documents)
+  valid(!hold,hold)
+  const p=Contracts.run(o,'clean')
    valid(p.ok&&p.amount===o.submission.amount&&p.policy===o.submission.policy&&o.a===o.submission.accepted&&p.evidence[0].id===o.submission.agreement&&!(p.policy===2&&o.a<o.s),'Terms changed. Return this draft.')
    Company.change(b,id,'policy',p.policy)
    Contracts.approve({order:o,book:b,issue:'clean',evidence:p},b.revision)
