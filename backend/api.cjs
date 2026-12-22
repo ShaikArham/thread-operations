@@ -15,7 +15,7 @@ function reply(data,session,status=200){
 function view(state,me,rev){
  const {members,invites,book,history}=state
  const people=members.map(({id,role,alias})=>({id,role,alias}))
- return {rev,insights:inspect(book),me:me.id,backupUntil:me.backup?.until,expires:me.expires,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
+ return {rev,documents:(state.documents||[]).map(({bytes,...metadata})=>metadata),insights:inspect(book),me:me.id,backupUntil:me.backup?.until,expires:me.expires,people,history,book,invites:me.role==='Owner'?invites.filter(x=>x.until>Date.now()).map(({id,role,until})=>({id,role,until})):[]}
 }
 function record(s,user,action,detail={},order=null){
  s.history.unshift({at:Date.now(),by:user.id,role:user.role,action,order,...detail})
@@ -24,6 +24,31 @@ function record(s,user,action,detail={},order=null){
 }
 function unassign(s,id){
  for(const order of s.book.orders)if(order.assignee===id)delete order.assignee
+}
+async function documentChange(s,me,input){
+ check(['Owner','Dispatch','Accounts'].includes(me.role),403,'Document access required.')
+ const docs=s.documents??=[]
+ const order=s.book.orders.find(o=>o.id===input.id)
+ check(order,422,'Unknown order.')
+ if(input.action==='removeFile'){
+  const index=docs.findIndex(d=>d.key===input.target&&d.order===order.id)
+  check(index>=0,422,'Unknown document.')
+  check(me.role==='Owner'||docs[index].by===me.id,403,'Only the owner or uploader can remove files.')
+  docs.splice(index,1)
+  record(s,me,'Removed evidence',{},order.id)
+  return
+ }
+ const {format,bytes,ref,amount,signed,accepted}=input
+ check(docs.length<20,422,'This workspace holds 20 documents.')
+ check(['csv','pdf','txt','xlsx'].includes(format)&&typeof bytes==='string'&&bytes.length>0&&bytes.length<=32768&&/^[A-Za-z0-9+/]+={0,2}$/.test(bytes)&&bytes.length%4===0,422,'Choose a supported file up to 24 KiB.')
+ check(ref===order.ref,422,'Docket reference differs.')
+ const invoice=Number.isSafeInteger(amount)&&amount>=0&&amount<=100000000
+ check(invoice||amount==null&&Number.isInteger(signed)&&signed>0&&signed<=100&&Number.isInteger(accepted)&&accepted>=0&&accepted<=signed,422,'Incomplete evidence.')
+ const content=atob(bytes)
+ const fingerprint=await digest(content)
+ check(!docs.some(d=>d.order===order.id&&d.fingerprint===fingerprint),422,'Already attached to this order.')
+ docs.push({key:key(),by:me.id,at:Date.now(),order:order.id,ref,format,bytes,fingerprint,...(invoice?{amount}:{signed,accepted})})
+ record(s,me,'Attached '+format.toUpperCase()+' evidence',{},order.id)
 }
 function change(s,me,input){
  const b=s.book,{action,id,value}=input
@@ -118,10 +143,11 @@ async function handle(request,db){
  let input={}
  if(post){
   check(request.headers.get('Origin')===url.origin&&request.headers.get('content-type')==='application/json',403,'Use the same site.')
-  check(Number(request.headers.get('content-length')||0)<4096,413,'Request too large.')
+  check(Number(request.headers.get('content-length')||0)<36000,413,'Request too large.')
   const body=await request.text()
-  check(body.length<4096,413,'Request too large.')
+  check(body.length<36000,413,'Request too large.')
   try{input=JSON.parse(body)}catch{check(false,400,'Invalid JSON.')}
+  check(body.length<4096||input?.action==='attach',413,'Request too large.')
   check(input&&typeof input.action==='string',400,'Action required.')
  }
  const {action}=input,now=Date.now(),expires=now+30*DAY
@@ -170,6 +196,11 @@ async function handle(request,db){
  }else{
   if(!me)return reply({error:'Access expired or removed.'},'',401)
   if(!post){
+   if(url.searchParams.has('file')){
+    const doc=s.documents?.find(d=>d.key===url.searchParams.get('file'))
+    check(doc,404,'File unavailable.')
+    return new Response(Uint8Array.from(atob(doc.bytes),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="thread-'+doc.order+'-'+doc.key.slice(0,6)+'.'+doc.format+'"','X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store','Content-Security-Policy':"default-src 'none'; sandbox"}})
+   }
    if(url.searchParams.get('rev')===String(rev))return reply({rev})
    return reply(view(s,me,rev))
   }
@@ -221,7 +252,8 @@ async function handle(request,db){
    s.invites=s.invites.filter(x=>x!==target)
    record(s,me,'Revoked '+target.role+' '+(target.until?'code':target.id))
   }
- }else change(s,me,input)
+ }else if(['attach','removeFile'].includes(action))await documentChange(s,me,input)
+ else change(s,me,input)
  const result=await db.prepare('UPDATE thread_spaces SET state=?,revision=revision+1,updated=? WHERE id=? AND revision=?').bind(JSON.stringify(s),now,id,rev).run()
  check(result.meta.changes===1,409,'Someone else saved first. Refresh before retrying.')
  return ['logout','lock'].includes(action)?reply({},''):reply({...view(s,me,rev+1),...extra},action==='join'?session:undefined)

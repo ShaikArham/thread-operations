@@ -130,9 +130,35 @@ const TeamRoom=(()=>{
   ${role()==='Viewer'?'<p>Read-only access</p>':'<label>Handover note · Required to return or reopen<input name="note" maxlength="180" placeholder="Use fictional details only"></label>'+btn('note','Add note')}
   <h3>Order history</h3>${events(o.id)}</article></div>`
  }
+ function documents(o){
+  const files=(room.documents||[]).filter(d=>d.order===o.id)
+  return `<h3>Saved evidence</h3>${files.map(d=>{
+   const mismatch=d.amount!=null?Contracts.run(o,'clean').amount!==d.amount:d.signed!==o.s||d.accepted!==o.a
+   return `<div class="rmFile"><small>${d.format.toUpperCase()} · ${nameOf(d.by)} · ${time(d.at)}</small><b>${d.amount!=null?euro(d.amount):d.accepted+' of '+d.signed+' t'} · ${mismatch?'Check difference':'Matches register'}</b><div class="rmActions"><a href="/api/workspace?file=${d.key}" download>Download original</a>${owner()||d.by===room.me?btn('removeFile/'+d.key,'Remove'):''}</div></div>`
+  }).join('')||'<p>No files saved yet.</p>'}
+  ${role()==='Viewer'?'':`<label>Extract a fictional docket or invoice<input id="rmFile" type="file" accept=".csv,.xlsx,.txt,.pdf"></label><p>Up to 24 KiB. Use a single matching order and docket. Only save files you trust. Everyone in the workspace can download the original.</p><a download href="sample-103.csv">Example for #103</a><div id="rmPreview" role="status"></div>`}`
+ }
+ async function extract(input,o){
+  const preview=$('#rmPreview'),file=input.files[0],gen=generation
+  preview.textContent='Reading locally…'
+  try{
+   if(!file||file.size>24576)throw Error('Choose a file up to 24 KiB.')
+   const raw=new Uint8Array(await file.arrayBuffer())
+   const data=await Documents.read(file.name,raw.slice())
+   if(gen!==generation||!preview.isConnected||file!==input.files[0])return
+   const matches=[...data.deliveries,...data.invoices].filter(r=>r.id===o.id&&r.ref===o.ref)
+   if(matches.length!==1)throw Error('Expected one matching record for #'+o.id+' and '+o.ref+'.')
+   const r=matches[0],invoice=r.amount!=null
+   if(invoice?!/^\d+(\.\d{1,2})?$/.test(r.amount):![r.signed,r.accepted].every(v=>/^\d+$/.test(v)))throw Error('Missing or invalid amount or weights.')
+   const fields=invoice?{amount:Math.round(+r.amount*100)}:{signed:+r.signed,accepted:+r.accepted}
+   preview.innerHTML=`<p>Found #${o.id} · ${o.ref} · ${invoice?euro(fields.amount):fields.accepted+' of '+fields.signed+' tonnes'}. Saving includes the entire file. Order values stay unchanged.</p><button class="solid" type="button">Save original &amp; fields</button>`
+   preview.querySelector('button').onclick=()=>sync({action:'attach',id:o.id,ref:o.ref,format:file.name.split('.').pop().toLowerCase(),bytes:btoa(String.fromCharCode(...raw)),...fields})
+  }catch(e){preview.textContent=e.message}
+ }
+
  function evidence(o){
   const p=Contracts.run(o,'clean'),doc=p.evidence[0]
-  return `<div class="rmSplit"><article><small>Delivery docket · ${o.ref}</small><h2>${person(o.customer)}</h2><p>#${o.id} · Truck ${o.truck} at ${o.slot}:00</p><p>${o.s} tonnes booked at ${euro(o.rate)}/t</p><b>${o.stage==='Delivered'?o.a+' t accepted · '+(o.s-o.a)+' t disputed':'Delivery unconfirmed'}</b><h3>Evidence trail</h3>${events(o.id)}</article><article><small>Agreement · ${doc.id}</small><h2>Customer terms</h2><p>${doc.text}</p><p>Effective ${doc.from} to ${doc.until} (exclusive)</p>${btn('tab/Replay','Replay terms','solid')} ${btn('tab/Orders','Review order')}</article></div>`
+  return `<div class="rmSplit"><article><small>Delivery docket · ${o.ref}</small><h2>${person(o.customer)}</h2><p>#${o.id} · Truck ${o.truck} at ${o.slot}:00</p><p>${o.s} tonnes booked at ${euro(o.rate)}/t</p><b>${o.stage==='Delivered'?o.a+' t accepted · '+(o.s-o.a)+' t disputed':'Delivery unconfirmed'}</b>${documents(o)}<h3>Evidence trail</h3>${events(o.id)}</article><article><small>Agreement · ${doc.id}</small><h2>Customer terms</h2><p>${doc.text}</p><p>Effective ${doc.from} to ${doc.until} (exclusive)</p>${btn('tab/Replay','Replay terms','solid')} ${btn('tab/Orders','Review order')}</article></div>`
  }
  function discovery(o){
   const ev=room.insights?.evidence.find(x=>x.customer===o.customer)
@@ -204,6 +230,7 @@ const TeamRoom=(()=>{
   }
   if(tab==='Overview')overview(room.book,$('#sharedMap'),selected)
   if(tab==='Replay')runReplay(o)
+  if($('#rmFile'))$('#rmFile').onchange=e=>extract(e.target,o)
   info('')
  }
  function view(route='shared'){
@@ -252,7 +279,7 @@ const TeamRoom=(()=>{
     return
    }
    if(stale)return info('Refresh before saving. Copy any unsaved text first.')
-   const warning={lock:'Have you saved your private sign-in code? This will end your session.',delete:'Permanently delete all shared orders and access for everyone?',logout:'Leave this room? You will need a new code.',revoke:'Remove this access immediately?',approve:'Approve this draft for the shared ledger?'}
+   const warning={removeFile:'Remove this saved file for everyone?',lock:'Have you saved your private sign-in code? This will end your session.',delete:'Permanently delete all shared orders and access for everyone?',logout:'Leave this room? You will need a new code.',revoke:'Remove this access immediately?',approve:'Approve this draft for the shared ledger?'}
    if(warning[action]&&!confirm(warning[action]))return
    sync({action,id:selected,role:arg,target:arg,note:root.querySelector('[name=note]')?.value,value:root.querySelector('[name=value]')?.valueAsNumber})
   }

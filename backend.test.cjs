@@ -159,3 +159,17 @@ test('pipeline partitions the ledger and excludes unconfirmed amounts',async()=>
  assert.equal(done.insights.pipeline[4].cents,144000)
  assert.equal(done.insights.pipeline[1].cents,231000)
 })
+test('evidence stays scoped, validates the reference and rejects duplicate uploads',async()=>{
+ const client=setup(),a=client(),v=client()
+ await a('create',{},201)
+ await v('join',{invite:(await a('invite',{rev:1,role:'Viewer'})).invite})
+ const doc={rev:3,id:'103',ref:'D03',format:'csv',signed:20,accepted:16,bytes:btoa('103,D03,20,16')}
+ await v('attach',doc,403)
+ await a('attach',{...doc,ref:'D02'},422)
+ const {documents}=await a('attach',doc)
+ assert.equal(documents.length,1)
+ assert.equal(documents[0].bytes,undefined)
+ await a('attach',{...doc,rev:4},422)
+ await a('removeFile',{rev:4,id:'103',target:documents[0].key})
+ assert.equal((await v()).documents.length,0)
+})

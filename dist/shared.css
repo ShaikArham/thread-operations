@@ -82,3 +82,6 @@
 @media(prefers-reduced-motion:no-preference){#roomBody>article,#roomBody>.rmSplit,#sharedMap{animation:roomIn .27s ease-out}@keyframes roomIn{from{opacity:.5;transform:translateY(5px)}}.rmStage i{animation:barIn .5s ease-out;transform-origin:left}@keyframes barIn{from{transform:scaleX(0)}}}
 @media(max-width:850px){#room .rmMeta label{width:100%}#room .rmMeta select{width:100%;min-width:0}#room .rmMeta span{display:none}#room .rmMeta small{margin-left:0}#room .rmArt{width:55px;height:48px}#room .rmTabs{margin-bottom:12px}#room .rmJourney{font-size:10px}#room .rmMeta{padding:10px;gap:7px}#room .rmList{max-height:210px}#room #rmDetail{padding:15px}}
 @media(max-width:380px){#room .rmArt{display:none}#room .rmJourney{font-size:9px}#room .rmMeta small{font-size:10px}}
+#room .rmFile{margin:12px 0;padding:14px;background:#eef5f1;border-radius:12px}
+#room a{color:#106953;text-decoration:underline;font-size:14px}
+#room input[type=file]{font-size:13px;max-width:100%}
