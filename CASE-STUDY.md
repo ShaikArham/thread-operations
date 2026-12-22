@@ -1,4 +1,4 @@
-# Thread | When four correct invoices hide a missing rule
+# Thread | When correct invoices hide a missing rule
 
 An implementation engineer is moving a fictional supplier from spreadsheets into an operational system. Historical invoices tell her what accounts did. Can she use them to configure what accounts should do next?
 

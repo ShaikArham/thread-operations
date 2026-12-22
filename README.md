@@ -1,21 +1,26 @@
 # Thread
 
-**What should a supplier bill when a customer disputes four tonnes?**
+Thread tests whether a billing rule still works when a customer disputes part of a delivery. It connects the delivery docket, the customer agreement and the person who approved the draft.
 
-[Open the overview](https://thread-operations.graciouscardinal64.chatgpt.site/) · [Four-slide brief](https://thread-operations.graciouscardinal64.chatgpt.site/brief.pdf) · [Watch the 36-second case](https://thread-operations.graciouscardinal64.chatgpt.site/founder.mp4) · [Watch 42 seconds](https://thread-operations.graciouscardinal64.chatgpt.site/thread.mp4) · [Read the case study](CASE-STUDY.md)
+[Open the live example](https://thread-operations.graciouscardinal64.chatgpt.site/) · [Watch the 36-second case](https://thread-operations.graciouscardinal64.chatgpt.site/founder.mp4?cut=52) · [Four-slide brief](https://thread-operations.graciouscardinal64.chatgpt.site/brief.pdf?edition=52) · [Case study](CASE-STUDY.md)
 
 ![A Ferrybank Aggregates tipper truck](dist/yard.svg)
 
-Ferrybank’s old invoices all match the signed weight. They also match the accepted weight. The first disputed delivery forces accounts to ask which rule the customer actually agreed to.
+## See the exception in under a minute
 
-The overview illustrates the current order with an interactive flow graph. Choose a stage to see its evidence and jump into the same record. The delivery desk opens on **order 103**. Review the agreement, change accepted weight and approve a draft. Dispatch shares the same ledger. Order review compares signed, accepted and agreement amounts, with reversible evidence scenarios and session notes. The dispatch desk blocks approvals that conflict with verified terms. Import and export are grouped under Data tools. About includes the builder profile and shares only the application URL.
+Switch between **Full load** and **Disputed load** on the overview. With full acceptance, several rules explain the same invoices. A partial acceptance forces the question an implementation team needs to ask before migrating the rule.
 
-The optional walkthrough uses an isolated copy of the order. Enter an estimate, check the contract and approve the draft. Then change the delivery or introduce overlapping agreements. The approval disappears until the evidence supports a fresh decision.
+The fictional order has 20 tonnes signed, 16 accepted and an €80 rate. Agreement CC-04 bills accepted weight plus half the dispute. The draft is **€1,440**. The €320 gap between full and accepted value is the amount in question, not a saving.
+
+Choose **Order walkthrough** to test a different draft and see what happens when an approved weight changes. The example runs without a login. Shared work is opt-in. Use fictional data only.
 
 ## What to inspect
 
 | Question | Implementation |
 | --- | --- |
+| How is proof checked before approval? | [CSV validation](backend/docket.cjs) and [approval controls](backend/insights.cjs) |
+| What if two people edit at once? | [Revision checks](backend/api.cjs) and [concurrency tests](backend.test.cjs) |
+| How are passkeys checked? | [WebAuthn integration](backend/passkeys.cjs) |
 | Which terms apply on the delivery date? | [Agreement selection and replay](dist/contract.js) |
 | What changes when an operator corrects a docket? | [Order lifecycle](dist/company.js) |
 | Can a missing or unfamiliar clause slip through? | [Failure tests](contract.test.cjs) |
@@ -39,12 +44,12 @@ See [persistence and access limits](ARCHITECTURE.md#team-room). While connected,
 
 ## Try a blocked draft
 
-1. Open a shared workspace and select order 103. In Rule replay, require a matching docket and save the controls for Canal Civil.
+1. Open a shared workspace and select order 103. In Rule replay, require a matching CSV docket and save the controls for Canal Civil.
 2. Open Orders. The draft is blocked. In Documents, download the fictional sample and choose it for local preview.
 3. Save the original and fields. Everyone in the workspace can now download it. Return to the order to submit. Removing the required evidence before approval blocks billing again.
 4. Sign in with an optional passkey from Team. Save a private recovery code before signing out. Use only synthetic records and aliases.
 
-[Controls, storage and limitations](ARCHITECTURE.md) · [Walkthrough and interview notes](docs/FOUNDER.md)
+[Controls, storage and limitations](ARCHITECTURE.md) · [Walkthrough and engineering decisions](docs/FOUNDER.md)
 
 ## Run locally
 
@@ -66,20 +71,13 @@ Bundled dependencies include Manrope, PDF.js and fflate with licences in dist. E
 
 ## Browser checks
 
-Install Playwright in the test environment and set CHROMIUM to the path to Chromium. Run `node browser.cjs` to exercise the published demo across six viewports. THREAD_URL can point to another served copy. Set SCREENSHOTS to an existing directory to save desktop and phone captures. Touch emulation checks layout and interaction, not physical hardware or iOS Safari.
+The lockfile includes Playwright. Set CHROMIUM to a Chromium executable or install the browser with `npx playwright install chromium`. The scripts default to the live demo. Set THREAD_URL to another compatible deployment to change the target.
 
-## Customer rule replay
+| Command | Coverage |
+| --- | --- |
+| `node browser.cjs` | Local-mode walkthrough, comparison, films and lab at six viewport sizes |
+| `node room-browser.cjs` | Four isolated seats, handoffs, returns, approval and revocation |
+| `node connected-browser.cjs` | Navigation, assignments, batch entry, dashboard, export and recovery |
+| `node evidence-browser.cjs` | Original file round-trip, controls and virtual passkey sign-in |
 
-Open [Rule replay](https://thread-operations.graciouscardinal64.chatgpt.site/#rules) with the fictional ledger. For Harbour Paving the full-weight proposal matches the current delivered order but contradicts the disputed-load example. For Canal Civil the same proposal adds €160 to the current drafts. This comparison does not write a policy or change approvals. All results are illustrative, based on fixed examples and the session’s delivered orders.
-
-## Connected screens and the builder film
-
-The current order follows you between dispatch, order review, evidence, billing, history, team access and replay within a session. The document inbox marks independent file analysis separately. Tools and guided examples keep their own state.
-
-The film widget includes the original product tour and [Why I built Thread](https://thread-operations.graciouscardinal64.chatgpt.site/why.mp4), an independent response to [Dubsof’s founders’ letter](https://dubsof.com/letter). Both use local Kokoro synthetic narration and optional English captions. The builder film illustrates two possible rules with fictional figures. It does not represent a Dubsof customer or engagement.
-
-Run `node room-browser.cjs` with the same Playwright setup to test four isolated profiles against the hosted API. This creates a temporary fictional workspace and deletes it in cleanup.
-
-Run `node connected-browser.cjs` to exercise shared navigation, batch entry, assignment, dashboard drill-down, CSV export and sign-in on desktop and phone layouts. The test only uses fresh browser contexts and fictional orders.
-
-Use `node evidence-browser.cjs` with the Chromium setup above for document persistence, a byte comparison, a billing hold and virtual WebAuthn registration and sign-in.
+The shared suites create temporary synthetic rooms and attempt cleanup. Use a test deployment for repeated runs. See [architecture and limits](ARCHITECTURE.md) for storage, permissions and the scope of server verification.

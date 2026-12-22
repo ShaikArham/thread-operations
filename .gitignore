@@ -4,3 +4,16 @@ node_modules/
 /dist/client/
 /dist/drizzle/
 /dist/.openai/
+.env
+.env.*
+!.env.example
+.wrangler/
+*.sqlite
+*.sqlite-*
+*.db
+test-results/
+playwright-report/
+Thread.md
+Thread.pdf
+sheet-*.png
+check.jpg
