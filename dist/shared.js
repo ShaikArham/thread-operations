@@ -82,7 +82,7 @@ const TeamRoom=(()=>{
  }
  function people(){
   const mine=room.people.find(m=>m.id===room.me)
-  return `<article><h2>Workspace access</h2>${room.people.map(m=>`<div class="rmLine"><b>${m.role} · ${m.id}${m.alias?' · '+safe(m.alias):''}${m.id===room.me?' · You':''}</b>${owner()&&m.id!==room.me?btn('revoke/'+m.id,'Remove'):''}</div>`).join('')}
+  return `<article><h2>Workspace access</h2>${room.people.map(m=>`<div class="rmLine"><b>${m.role} · ${m.id}${m.alias?' · '+safe(m.alias):''}${m.id===room.me?' · You':''}</b>${owner()&&m.id!==room.me?`<form class="rmActions" data-form="role"><input name="target" type="hidden" value="${m.id}"><select aria-label="Role for ${m.id}" name="role">${['Viewer','Dispatch','Accounts'].map(r=>`<option ${m.role===r?'selected':''}>${r}</option>`).join('')}</select><button>Change role</button>${btn('revoke/'+m.id,'Remove')}</form>`:''}</div>`).join('')}
   <h3>My profile</h3><form data-form="profile"><label>Fictional alias<input name="alias" maxlength="24" minlength="2" required value="${safe(mine.alias||'')}" placeholder="Yard lead"></label><button>Save alias</button></form>
   <p>${room.expires?'Session expires '+time(room.expires)+'. ':''}A sign-in code restores this seat on another device. Generating one replaces your previous code. Keep it private.</p>
   <div class="rmActions">${btn('backup','Create sign-in code')}${room.hasPasskey||room.backupUntil>Date.now()?btn('lock','Sign out'):''}</div>
@@ -250,6 +250,8 @@ const TeamRoom=(()=>{
    for(const el of items)el.hidden=!el.textContent.toLowerCase().includes(q)
    $('#rmMatches').textContent=q?items.filter(x=>!x.hidden).length+' matching orders':''
   }
+  const currentTab=$('.rmTabs [aria-pressed=true]')
+  if(currentTab)currentTab.parentElement.scrollLeft=Math.max(0,currentTab.offsetLeft-currentTab.parentElement.offsetLeft-12)
   if(tab==='Overview')overview(room.book,$('#sharedMap'),selected)
   if(tab==='Replay')runReplay(o)
   if($('#rmFile'))$('#rmFile').onchange=e=>extract(e.target,o)
@@ -267,6 +269,10 @@ const TeamRoom=(()=>{
   root.onsubmit=e=>{
    e.preventDefault()
    const data=Object.fromEntries(new FormData(e.target))
+   if(e.target.dataset.form==='role'){
+    if(confirm('Change this role and clear existing assignments?'))sync({action:'role',role:data.role,target:data.target})
+    return
+   }
    if(e.target.dataset.form==='guard')return sync({action:'guard',customer:room.book.orders.find(o=>o.id===selected).customer,limit:+data.limit,proof:!!data.proof,block:!!data.block})
    if(e.target.dataset.form==='assign')return sync({action:'assign',id:selected,target:data.target})
    if(e.target.dataset.form==='profile')return sync({action:'profile',alias:data.alias})

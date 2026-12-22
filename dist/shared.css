@@ -89,3 +89,6 @@
 #room .rmControls fieldset{margin:0;padding:0;border:0;min-width:0}
 #room .rmControls input[type=checkbox]{display:inline-block;width:18px;height:18px;vertical-align:middle;accent-color:#147362}
 #room .rmControls input[type=number]{max-width:170px}
+#room [data-form=role] select{width:auto;max-width:100%}
+#room .rmJourney li.done{background:transparent}
+#room .rmTabs button:focus-visible{outline:2px solid #22826b;outline-offset:-3px}

@@ -265,6 +265,14 @@ async function handle(request,db){
   unassign(s,me.id)
   s.members=s.members.filter(x=>x!==me)
   record(s,me,'Left workspace')
+ }else if(action==='role'){
+  check(me.role==='Owner',403,'Owner access required.')
+  const target=s.members.find(m=>m.id===input.target&&m.id!==me.id)
+  check(target&&['Dispatch','Accounts','Viewer'].includes(input.role)&&target.role!==input.role,422,'Choose a different role for a teammate.')
+  check(!s.book.orders.some(o=>o.submission?.by===target.id),422,'Finish or return this teammate’s pending submissions first.')
+  unassign(s,target.id)
+  record(s,me,'Changed '+target.id+' from '+target.role+' to '+input.role)
+  target.role=input.role
  }else if(['invite','revoke','delete'].includes(action)){
   check(me.role==='Owner',403,'Owner access required.')
   if(action==='delete'){
