@@ -163,7 +163,7 @@ test('evidence stays scoped, validates the reference and rejects duplicate uploa
  const client=setup(),a=client(),v=client()
  await a('create',{},201)
  await v('join',{invite:(await a('invite',{rev:1,role:'Viewer'})).invite})
- const doc={rev:3,id:'103',ref:'D03',format:'csv',signed:20,accepted:16,bytes:btoa('103,D03,20,16')}
+ const doc={rev:3,id:'103',ref:'D03',format:'csv',signed:20,accepted:16,bytes:btoa('order,delivery,signed_t,accepted_t\n103,D03,20,16')}
  await v('attach',doc,403)
  await a('attach',{...doc,ref:'D02'},422)
  const {documents}=await a('attach',doc)
@@ -183,7 +183,7 @@ test('owner controls recheck pending drafts, resolve proof holds and preserve ap
  const held=await a('guard',{...guard,rev:4})
  assert.equal(held.holds[id],'Matching docket required')
  await r('approve',{id,rev:5},422)
- await a('attach',{id,ref:'D03',format:'csv',signed:20,accepted:16,bytes:btoa('103,D03,20,16'),rev:5})
+ await a('attach',{id,ref:'D03',format:'csv',signed:20,accepted:16,bytes:btoa('order,delivery,signed_t,accepted_t\n103,D03,20,16'),rev:5})
  await r('approve',{id,rev:6})
  const result=await a('guard',{...guard,limit:0,rev:7})
  assert.equal(result.holds[id],'')
@@ -214,4 +214,26 @@ test('role changes apply to active sessions without allowing self-review',async(
  await a('role',{rev:4,target:'M2',role:'Dispatch'})
  await d('submit',{rev:5,id:'103'})
  await a('role',{rev:6,target:'M2',role:'Accounts'},422)
+})
+test('approval requires server-checked CSV evidence and retains its exact reference',async()=>{
+ const client=setup(),a=client(),r=client()
+ await a('create',{},201)
+ await r('join',{invite:(await a('invite',{rev:1,role:'Accounts'})).invite})
+ await a('guard',{rev:3,customer:'C01',proof:true,block:true,limit:10})
+ const id='103',d={rev:4,id,ref:'D03',signed:20,accepted:16,format:'csv'}
+ const csv='order,delivery,signed_t,accepted_t\n'
+ for(const row of ['103,D03,20,15','102,D03,20,16','103,D03,20,16\n103,D03,20,16','103,D03,20,']){
+  await a('attach',{...d,bytes:btoa(csv+row)},422)
+ }
+ await a('attach',{...d,format:'xlsx',bytes:btoa('unverified')})
+ await a('submit',{id,rev:5},422)
+ const saved=await a('attach',{...d,rev:5,bytes:btoa(csv+'103,D03,20,16')})
+ const doc=saved.documents[1]
+ assert.equal(doc.checked,true)
+ await a('submit',{id,rev:6})
+ const approved=await r('approve',{id,rev:7})
+ assert.deepEqual(approved.history[0].proof,[doc.fingerprint])
+ await a('removeFile',{id,target:doc.key,rev:8},422)
+ await a('correct',{id,rev:8,value:15,note:'Updated proof'})
+ await a('removeFile',{id,target:doc.key,rev:9})
 })

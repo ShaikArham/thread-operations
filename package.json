@@ -1,7 +1,7 @@
 {
   "name": "thread-operations",
   "private": true,
-  "version": "49.0.0",
+  "version": "50.0.0",
   "engines": {
     "node": ">=24"
   },
@@ -17,10 +17,16 @@
     "drizzle-orm": "^0.45.2",
     "esbuild": "^0.25.12",
     "fake-indexeddb": "6.2.9",
-    "jsdom": "26.1.0"
+    "jsdom": "^31.3.0"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^13.2.2",
-    "@simplewebauthn/server": "^13.2.2"
+    "@simplewebauthn/server": "^13.3.3",
+    "csv-parse": "^7.0.3"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
   }
 }

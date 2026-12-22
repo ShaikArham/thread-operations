@@ -142,15 +142,15 @@ const TeamRoom=(()=>{
   ${o.stage==='Delivered'?`<div class="rmBill"><small>${o.a} of ${o.s} t accepted · ${o.approved?'Approved':'Draft'}</small><strong>${hold?'On hold':euro(p.amount)}</strong>${hold?'Resolve the disputed quantity before submitting.':p.evidence[0].id+' · '+p.evidence[0].text}</div>`:''}
   <div class="rmActions">${actions}</div>${assignment(o)}
   ${role()==='Viewer'?'<p>Read-only access</p>':'<label>Handover note · Required to return or reopen<input name="note" maxlength="180" placeholder="Use fictional details only"></label>'+btn('note','Add note')}
-  <h3>Order history</h3>${events(o.id)}</article></div>`
+  ${o.approvedBy?`<p>Approved by ${nameOf(o.approvedBy)} · ${o.approvalProof?.length||0} checked docket(s)</p>`:''}<h3>Order history</h3>${events(o.id)}</article></div>`
  }
  function documents(o){
   const files=(room.documents||[]).filter(d=>d.order===o.id)
   return `<h3>Saved evidence</h3>${files.map(d=>{
    const mismatch=d.amount!=null?Contracts.run(o,'clean').amount!==d.amount:d.signed!==o.s||d.accepted!==o.a
-   return `<div class="rmFile"><small>${d.format.toUpperCase()} · ${nameOf(d.by)} · ${time(d.at)}</small><b>${d.amount!=null?euro(d.amount):d.accepted+' of '+d.signed+' t'} · ${mismatch?'Check difference':'Matches register'}</b><div class="rmActions"><a href="/api/workspace?file=${d.key}" download>Download original</a>${owner()||d.by===room.me?btn('removeFile/'+d.key,'Remove'):''}</div></div>`
+   return `<div class="rmFile"><small>${d.format.toUpperCase()} · ${d.checked?'Server-checked weights':'Browser extraction'} · ${nameOf(d.by)} · ${time(d.at)}</small><b>${d.amount!=null?euro(d.amount):d.accepted+' of '+d.signed+' t'} · ${mismatch?'Check difference':'Matches register'}</b><div class="rmActions"><a href="/api/workspace?file=${d.key}" download>Download original</a>${o.approvalProof?.includes(d.fingerprint)?'<small>Retained with approval</small>':owner()||d.by===room.me?btn('removeFile/'+d.key,'Remove'):''}</div></div>`
   }).join('')||'<p>No files saved yet.</p>'}
-  ${role()==='Viewer'?'':`<label>Extract a fictional docket or invoice<input id="rmFile" type="file" accept=".csv,.xlsx,.txt,.pdf"></label><p>Up to 24 KiB. Use a single matching order and docket. Only save files you trust. Everyone in the workspace can download the original.</p><a download href="sample-103.csv">Example for #103</a><div id="rmPreview" role="status"></div>`}`
+  ${role()==='Viewer'?'':`<label>Extract a fictional docket or invoice<input id="rmFile" type="file" accept=".csv,.xlsx,.txt,.pdf"></label><p>Up to 24 KiB. Use one matching order and docket. Only a CSV checked by the server can satisfy a required proof control. Only save files you trust. Everyone in the workspace can download the original.</p><a download href="sample-103.csv">Example for #103</a><div id="rmPreview" role="status"></div>`}`
  }
  async function extract(input,o){
   const preview=$('#rmPreview'),file=input.files[0],gen=generation
@@ -190,7 +190,7 @@ const TeamRoom=(()=>{
   const g=room.book.guards?.[o.customer]||{limit:100,proof:false,block:false}
   return `<article class="rmControls"><small>Shared controls · ${person(o.customer)}</small><h2>When should billing stop?</h2><p>Changes apply to open orders, including pending drafts. Approved amounts stay fixed. Only the owner can change these checks.</p>
   <form data-form="guard"><fieldset ${owner()?'':'disabled'}>${num('limit','Maximum disputed tonnes',g.limit,0,100)}
-  <label><input type="checkbox" name="proof" ${g.proof?'checked':''}> Require a matching docket</label>
+  <label><input type="checkbox" name="proof" ${g.proof?'checked':''}> Require a matching CSV docket</label>
   <label><input type="checkbox" name="block" ${g.block?'checked':''}> Block conflicting evidence</label>
   ${owner()?'<button class="solid">Save customer controls</button>':''}</fieldset></form></article>`
  }

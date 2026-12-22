@@ -6,7 +6,7 @@ function guard(book,o,documents=[]){
  const rule=book.guards?.[o.customer]
  if(!rule||o.approved||o.stage!=='Delivered')return ''
  const docs=documents.filter(d=>d.order===o.id)
- if(rule.proof&&!docs.some(d=>d.signed===o.s&&d.accepted===o.a))return 'Matching docket required'
+ if(rule.proof&&!docs.some(d=>d.checked===true&&d.signed===o.s&&d.accepted===o.a))return 'Matching docket required'
  if(rule.block&&docs.some(d=>d.amount!=null?d.amount!==p.amount:d.signed!==o.s||d.accepted!==o.a))return 'Evidence conflicts with register'
  if(o.s-o.a>rule.limit)return 'Dispute exceeds '+rule.limit+' t limit'
  return ''

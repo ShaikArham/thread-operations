@@ -1,4 +1,5 @@
 const passkeys=require('./passkeys.cjs')
+const matchesDocket=require('./docket.cjs')
 const inspect=require('./insights.cjs')
 const Company=require('../dist/company.js')
 const Contracts=require('../dist/contract.js')
@@ -35,6 +36,7 @@ async function documentChange(s,me,input){
   const index=docs.findIndex(d=>d.key===input.target&&d.order===order.id)
   check(index>=0,422,'Unknown document.')
   check(me.role==='Owner'||docs[index].by===me.id,403,'Only the owner or uploader can remove files.')
+  check(!order.approvalProof?.includes(docs[index].fingerprint),422,'This docket supports an approved decision. Reopen the order before removing it.')
   docs.splice(index,1)
   record(s,me,'Removed evidence',{},order.id)
   return
@@ -46,9 +48,11 @@ async function documentChange(s,me,input){
  const invoice=Number.isSafeInteger(amount)&&amount>=0&&amount<=100000000
  check(invoice||amount==null&&Number.isInteger(signed)&&signed>0&&signed<=100&&Number.isInteger(accepted)&&accepted>=0&&accepted<=signed,422,'Incomplete evidence.')
  const content=atob(bytes)
+ const checked=format==='csv'&&!invoice
+ if(checked)check(matchesDocket(content,order,signed,accepted),422,'CSV must contain one unambiguous matching order, docket and pair of weights.')
  const fingerprint=await digest(content)
  check(!docs.some(d=>d.order===order.id&&d.fingerprint===fingerprint),422,'Already attached to this order.')
- docs.push({key:key(),by:me.id,at:Date.now(),order:order.id,ref,format,bytes,fingerprint,...(invoice?{amount}:{signed,accepted})})
+ docs.push({key:key(),by:me.id,at:Date.now(),order:order.id,ref,format,checked,bytes,fingerprint,...(invoice?{amount}:{signed,accepted})})
  record(s,me,'Attached '+format.toUpperCase()+' evidence',{},order.id)
 }
 function change(s,me,input){
@@ -110,7 +114,7 @@ function change(s,me,input){
   }
   const old=o.a,approved=o.approved
   try{Company.change(b,id,action,value)}catch(e){valid(false,e.message)}
-  if(action==='correct'){o.policy=null;delete o.approvedCents}
+  if(action==='correct'){o.policy=null;delete o.approvedCents;delete o.approvalProof;delete o.approvedBy}
   record(s,me,action,{note,old,accepted:o.a,slot:o.slot,cleared:approved},id)
   b.events=[]
   return
@@ -131,15 +135,17 @@ function change(s,me,input){
   if(action==='return')reason()
   else{
    const hold=inspect.guard(b,o,s.documents)
-  valid(!hold,hold)
-  const p=Contracts.run(o,'clean')
+   valid(!hold,hold)
+   const p=Contracts.run(o,'clean')
    valid(p.ok&&p.amount===o.submission.amount&&p.policy===o.submission.policy&&o.a===o.submission.accepted&&p.evidence[0].id===o.submission.agreement&&!(p.policy===2&&o.a<o.s),'Terms changed. Return this draft.')
    Company.change(b,id,'policy',p.policy)
    Contracts.approve({order:o,book:b,issue:'clean',evidence:p},b.revision)
    o.approvedCents=p.amount
+   o.approvalProof=(s.documents||[]).filter(d=>d.order===id&&d.checked&&d.signed===o.s&&d.accepted===o.a).map(d=>d.fingerprint)
+   o.approvedBy=me.id
    b.events=[]
   }
-  record(s,me,action,{note,...o.submission,by:me.id,submittedBy:o.submission.by},id)
+  record(s,me,action,{note,...o.submission,by:me.id,submittedBy:o.submission.by,proof:o.approvalProof,controls:b.guards?.[o.customer]},id)
   delete o.assignee
   if(action==='return'){
    o.returnReason=note
