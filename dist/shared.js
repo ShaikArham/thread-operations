@@ -104,6 +104,10 @@ const TeamRoom=(()=>{
   const edit=canEdit()||role()==='Accounts'&&o.submission
   return `<div class="rmTask"><small>${nextStep(o)} · ${o.assignee?nameOf(o.assignee):'Unassigned'}</small>${o.returnReason?`<q>${safe(o.returnReason)}</q>`:''}${edit&&eligible.length?`<form data-form="assign" class="rmActions"><select aria-label="Assign to" name="target">${eligible.map(m=>`<option value="${m.id}" ${m.id===o.assignee?'selected':''}>${m.role} · ${nameOf(m.id)}</option>`).join('')}</select><button>Assign</button></form>`:''}</div>`
  }
+ function journey(o){
+  const step=o.approved?4:o.submission?3:o.stage==='Delivered'?2:o.stage==='Dispatched'?1:0
+  return `<ol class="rmJourney" aria-label="Delivery progress">${['Booked','En route','Delivered','Review','Approved'].map((t,i)=>`<li class="${i<=step?'done':''}" ${i===step?'aria-current="step"':''}><i>${i<step?'✓':''}</i>${t}</li>`).join('')}</ol>`
+ }
  function orders(){
   const rows=room.book.orders.slice()
   if(screen==='company')rows.sort((a,b)=>Number(a.stage==='Delivered')-Number(b.stage==='Delivered')||a.slot-b.slot)
@@ -118,9 +122,9 @@ const TeamRoom=(()=>{
    if(o.stage==='Dispatched')actions=btn('receive','Record delivery','solid')
    if(o.stage==='Delivered')actions=(!o.approved&&!hold?btn('submit','Send to Accounts','solid'):'')+num('value','Accepted tonnes',o.a,0,o.s)+btn('correct',o.approved?'Reopen & correct':'Correct weight')
   }
-  return `<div class="rmSplit ledger"><article class="rmList"><h2>${screen==='company'?'Truck schedule':screen==='deliveries'?'Billing queue':'Deliveries'}</h2>${rows.map(x=>btn('open/'+x.id,`<b>#${x.id} · ${person(x.customer)}</b><small>${x.truck} · ${x.slot}:00 · ${status(x)}</small>`,x===o?'chosen':'')).join('')}</article>
-  <article id="rmDetail"><small>${status(o)} · ${o.truck} / ${o.slot}:00</small><h2>#${o.id} · ${person(o.customer)}</h2>
-  <p>${o.s} t booked · ${euro(o.rate)}/t · Docket ${o.ref}</p>
+  return `<div class="rmSplit ledger"><article class="rmList"><h2>${screen==='company'?'Truck schedule':screen==='deliveries'?'Billing queue':'Deliveries'}</h2><input id="rmSearch" type="search" aria-label="Filter deliveries" placeholder="Find an order or customer"><small id="rmMatches" role="status"></small>${rows.map(x=>btn('open/'+x.id,`<b>#${x.id} · ${person(x.customer)}</b><small>${x.truck} · ${x.slot}:00 · ${status(x)}</small>`,x===o?'chosen':'')).join('')}</article>
+  <article id="rmDetail"><img class="rmArt" alt="" src="art-${o.approved?'check':o.stage==='Delivered'?'invoice':'truck'}.svg"><small>${status(o)} · ${o.truck} / ${o.slot}:00</small><h2>#${o.id} · ${person(o.customer)}</h2>
+  <p>${o.s} t booked · ${euro(o.rate)}/t · Docket ${o.ref}</p>${journey(o)}
   ${o.stage==='Delivered'?`<div class="rmBill"><small>${o.a} of ${o.s} t accepted · ${o.approved?'Approved':'Draft'}</small><strong>${hold?'On hold':euro(p.amount)}</strong>${hold?'Resolve the disputed quantity before submitting.':p.evidence[0].id+' · '+p.evidence[0].text}</div>`:''}
   <div class="rmActions">${actions}</div>${assignment(o)}
   ${role()==='Viewer'?'<p>Read-only access</p>':'<label>Handover note · Required to return or reopen<input name="note" maxlength="180" placeholder="Use fictional details only"></label>'+btn('note','Add note')}
@@ -185,12 +189,19 @@ const TeamRoom=(()=>{
   if(screen==='shared'&&tab==='Orders')$('#room h1').textContent='Team room'
   const o=room.book.orders.find(x=>x.id===selected)
   const panels={Dashboard:dashboard,Exceptions:exceptions,Tasks:tasks,Orders:orders,People:people,Activity:()=>'<article><h2>Recent activity</h2>'+events()+'</article>','New delivery':booking,Evidence:()=>evidence(o),Replay:()=>replay(o),Data:exchange,Tools:tools,Overview:()=>'<div id="sharedMap"></div>'}
-  host.innerHTML=`<div class="rmLine rmMeta"><label>Working order<select id="rmOrder">${room.book.orders.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>#${x.id} · ${person(x.customer)} · ${status(x)}</option>`).join('')}</select></label><small>${role()} · ${nameOf(room.me)} · Revision ${room.rev}</small>${btn('local','Local demo')}</div><div class="rmActions rmTabs">${tabs.map(t=>btn('tab/'+t,t==='Tasks'?t+' · '+room.book.orders.filter(o=>o.assignee===room.me).length:t,t===tab?'solid':'')).join('')}</div>${panels[tab]()}`
+  host.innerHTML=`<div class="rmLine rmMeta"><label><span>Working order</span><select id="rmOrder">${room.book.orders.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>#${x.id} · ${person(x.customer)} · ${status(x)}</option>`).join('')}</select></label><small>${role()} · ${nameOf(room.me)} · Revision ${room.rev}</small>${btn('local','Local demo')}</div><div class="rmActions rmTabs">${tabs.map(t=>btn('tab/'+t,t==='Tasks'?t+' · '+room.book.orders.filter(o=>o.assignee===room.me).length:t,t===tab?'solid':'')).join('')}</div>${panels[tab]()}`
   $('#rmOrder').onchange=e=>{
    if(dirty&&!confirm('Discard unsaved input?')){e.target.value=selected;return}
    selected=e.target.value;draw()
   }
   all('.rmTabs button').forEach(el=>el.setAttribute('aria-pressed',String(el.classList.contains('solid'))))
+  if($('#rmSearch'))$('#rmSearch').oninput=e=>{
+   e.stopPropagation()
+   const q=e.target.value.trim().toLowerCase()
+   const items=all('.rmList button')
+   for(const el of items)el.hidden=!el.textContent.toLowerCase().includes(q)
+   $('#rmMatches').textContent=q?items.filter(x=>!x.hidden).length+' matching orders':''
+  }
   if(tab==='Overview')overview(room.book,$('#sharedMap'),selected)
   if(tab==='Replay')runReplay(o)
   info('')
@@ -201,7 +212,7 @@ const TeamRoom=(()=>{
   footer=$('#source').textContent
   $('#source').textContent='Shared records saved on the server · Fictional data only'
   busy=dirty=stale=false;selected=lastOrder;tab=({team:'People',activity:'Activity',documents:'Evidence',rules:'Replay',data:'Data',lab:'Tools','':'Overview'})[screen]||'Orders'
-  main.innerHTML=`<section id="room"><div class="rmLine"><div><small>Shared workspace · Fictional data only</small><h1>${screens[screen]}</h1></div>${btn('refresh','↻ Refresh')}</div><div role="status" id="roomInfo">Connecting…</div><div id="roomBody"></div></section>`
+  main.innerHTML=`<section id="room"><div class="rmLine"><div><small>Ferrybank Aggregates · Synthetic workspace</small><h1>${screens[screen]}</h1></div>${btn('refresh','↻ Sync')}</div><div role="status" id="roomInfo">Connecting…</div><div id="roomBody"></div></section>`
   const root=$('#room')
   root.oninput=e=>{if(!['rmOrder','scenarioChoice'].includes(e.target.id))dirty=true}
   root.onsubmit=e=>{
