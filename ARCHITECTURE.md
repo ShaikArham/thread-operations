@@ -14,10 +14,20 @@ The original browser tools continue to run locally. Joining Team room connects t
 
 ## Shared operational views
 
-- **Overview and sidebar** use the same order selector and ledger. Dispatch prioritises open loads, Deliveries prioritises pending submissions, Documents shows the docket and terms, and Rule replay tests isolated changes against the selected order. Import & export accepts explicit structured bookings and exports saved order values in cents. Raw files, guided examples and lab simulations remain local. The About screen has no operational records.
+- **Overview and sidebar** use the same order selector and ledger. Dispatch prioritises open loads, Deliveries prioritises pending submissions, Documents shows the docket and terms, and Rule replay tests isolated changes against the selected order. Import & export accepts explicit structured bookings and exports saved order values in cents. Guided examples, ordinary imports and lab simulations remain local. Documents has a separate explicit save action. The About screen has no operational records.
 - **Handoffs** route submissions to an Accounts seat if available. A return routes to the submitter when available. Removing a member clears assignments. An assignment is a coordination aid. Any eligible Accounts reviewer can decide. Tasks show assigned and unclaimed work. Changes are polled while visible, without push notifications or email.
 - **Exceptions and discovery** use server-computed projections. Candidate rules must reproduce all currently approved amounts saved for the customer since V41. A correction removes the approved amount from that evidence set. Older approvals without a frozen amount are excluded. Results are derived from the app's own calculations and cannot independently establish commercial terms. The committed agreement still controls approval.
 - **Dashboard** groups each order exactly once. It sums draft amounts in integer cents by stage. Historical approvals predating frozen amounts use the current agreement calculation. The dashboard is a current snapshot, not booked revenue or historical performance.
+
+## Evidence and access
+
+The browser reads CSV and XLSX delivery records or labelled invoice fields from supported text PDFs and TXT. It requires a unique order and docket match. The user reviews the extracted quantities or amount before saving the whole original. The server validates references and field ranges. It trusts the submitted extraction and cannot authenticate the original document. Never use these checks as fraud detection.
+
+D1 keeps up to 20 files of 24 KiB each as base64 within the revision-checked workspace row. Downloads require current membership. Only the uploader or owner can remove a file. There is no malware scanning. Use trusted synthetic files only. This small demo design rewrites the row on edits. Larger deployments would need separate object storage, retention policies, rate limits and independent server extraction.
+
+Owner-set customer controls require matching delivery quantities, block conflicting evidence or cap disputed tonnes. Both submission and approval run these checks. Prior approvals retain their amount. The controls constrain the agreement and cannot override its price calculation.
+
+Passkeys use SimpleWebAuthn 13.2.2, user verification, a discoverable credential per seat and two-minute, single-use D1 challenges bound to the site origin. A new login rotates the session. Backup codes remain bearer credentials. Device authentication does not certify employee identity. Owners can change other members’ roles. Open submissions prevent reassigning the submitter’s role. Each workspace is its own access boundary. There is no external enterprise directory.
 
 ## Local tools
 
