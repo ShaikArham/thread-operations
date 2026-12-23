@@ -135,8 +135,8 @@ body button.filmCard{isolation:isolate;position:relative;overflow:hidden;text-al
 .filmCard .still,.filmCard:after{position:absolute;inset:0;z-index:-1;content:"";transition:transform .65s}
 .film-founder .still{background:url(order103.webp) center 63% /cover}
 .filmCard:after{background:linear-gradient(0deg,#031e20f7,transparent 90%),linear-gradient(100deg,#021f2166,transparent)}
-.film-thread .still{background:url(art-invoice.svg) right -28px top -14px/74% auto no-repeat,radial-gradient(ellipse at 70% 20%,#85d5b9,#165952 75%)}
-.film-why .still{background:url(art-doc.svg) right -30px top -7px/76% auto no-repeat,radial-gradient(ellipse at 70% 20%,#efa65e,#82471e 80%)}
+.film-thread .still{background:url(crane.svg) right 3% top 9%/56% auto no-repeat,radial-gradient(ellipse at 70% 20%,#25695f,#092f30 75%)}
+.film-why .still{background:url(conversation.svg) right 1% top 8%/54% auto no-repeat,radial-gradient(ellipse at 70% 20%,#ba6334,#6a361e 80%)}
 .film-why:after{background:linear-gradient(0deg,#321a0af5,transparent 96%),linear-gradient(100deg,#361e1166,transparent)}
 .filmCard strong{font:normal clamp(23px,2.1vw,32px)/1.07 Georgia,serif;letter-spacing:-.035em;text-wrap:balance;max-width:16ch}
 .filmMeta{display:flex;gap:9px;align-items:center;font:750 13px Manrope;letter-spacing:0;border-radius:30px;background:#061e20c7;padding:5px 13px 5px 5px}
