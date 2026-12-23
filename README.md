@@ -4,7 +4,7 @@ Thread tests whether a billing rule still works when a customer disputes part of
 
 [Open the GitHub Pages demo](https://shaikarham.github.io/thread-operations/) · [Four-slide brief](https://thread-operations.graciouscardinal64.chatgpt.site/brief.pdf?edition=52) · [Case study](CASE-STUDY.md)
 
-[Case · 35s](https://shaikarham.github.io/thread-operations/#film/founder) · [Product · 35s](https://shaikarham.github.io/thread-operations/#film/thread) · [Why Dubsof · 28s](https://shaikarham.github.io/thread-operations/#film/why)
+[Case · 35s](https://shaikarham.github.io/thread-operations/#film/founder) · [Product · 34s](https://shaikarham.github.io/thread-operations/#film/thread) · [Why Dubsof · 34s](https://shaikarham.github.io/thread-operations/#film/why)
 
 ![A Ferrybank Aggregates tipper truck](dist/yard.svg)
 
