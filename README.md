@@ -2,7 +2,7 @@
 
 Thread tests whether a billing rule still works when a customer disputes part of a delivery. It connects the delivery docket, the customer agreement and the person who approved the draft.
 
-[Open the live example](https://thread-operations.graciouscardinal64.chatgpt.site/) · [Watch the 36-second case](https://thread-operations.graciouscardinal64.chatgpt.site/founder.mp4?cut=52) · [Four-slide brief](https://thread-operations.graciouscardinal64.chatgpt.site/brief.pdf?edition=52) · [Case study](CASE-STUDY.md)
+[Open the GitHub Pages demo](https://shaikarham.github.io/thread-operations/) · [Watch the 36-second case](https://thread-operations.graciouscardinal64.chatgpt.site/founder.mp4?cut=52) · [Four-slide brief](https://thread-operations.graciouscardinal64.chatgpt.site/brief.pdf?edition=52) · [Case study](CASE-STUDY.md)
 
 ![A Ferrybank Aggregates tipper truck](dist/yard.svg)
 
@@ -81,3 +81,7 @@ The lockfile includes Playwright. Set CHROMIUM to a Chromium executable or insta
 | `node evidence-browser.cjs` | Original file round-trip, controls and virtual passkey sign-in |
 
 The shared suites create temporary synthetic rooms and attempt cleanup. Use a test deployment for repeated runs. See [architecture and limits](ARCHITECTURE.md) for storage, permissions and the scope of server verification.
+
+## GitHub Pages
+
+Run `node backend/pages.cjs` from the repository root to generate `build/pages` from the tracked browser assets. The published branch is `gh-pages`. The no-login example runs on GitHub Pages. Team room opens the hosted application on its own origin so workspace cookies and passkeys stay there.
