@@ -2,7 +2,7 @@
 
 Thread tests whether a billing rule still works when a customer disputes part of a delivery. It connects the delivery docket, the customer agreement and the person who approved the draft.
 
-[Open the GitHub Pages demo](https://shaikarham.github.io/thread-operations/) · [Watch the 36-second case](https://thread-operations.graciouscardinal64.chatgpt.site/founder.mp4?cut=52) · [Four-slide brief](https://thread-operations.graciouscardinal64.chatgpt.site/brief.pdf?edition=52) · [Case study](CASE-STUDY.md)
+[Open the GitHub Pages demo](https://shaikarham.github.io/thread-operations/) · [Watch the 35-second case](https://shaikarham.github.io/thread-operations/founder.mp4?cut=103) · [Four-slide brief](https://thread-operations.graciouscardinal64.chatgpt.site/brief.pdf?edition=52) · [Case study](CASE-STUDY.md)
 
 ![A Ferrybank Aggregates tipper truck](dist/yard.svg)
 
