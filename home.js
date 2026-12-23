@@ -9,7 +9,7 @@ function classic(step=0){
  main.innerHTML=`<section class="intro">
  <div><div class="eyebrow">THREAD &nbsp; / &nbsp; SYNTHETIC DEMO &nbsp; · &nbsp; 0${step+1} OF 03</div>
  <h1>${titles[step]}</h1><p>${notes[step]}</p><div class="introActions">${step===2?'':('<button id="advance">'+(step?'Make the decision →':'Change the delivery →')+'</button>')}
- <button class="ghost" id="reel">▷ &nbsp; Film · 35s</button>${step?'<button class="ghost" id="previous">Back</button>':''}</div></div>
+ <button class="ghost" id="reel">▷ &nbsp; Play film</button>${step?'<button class="ghost" id="previous">Back</button>':''}</div></div>
  <div class="paths"><div class="ticket"><small>ORDER ${load.id}</small><strong>${load.a} t</strong>accepted</div>
  <svg viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">${[50,150,250].map(y=>'<path d="M0 150 C50 150 50 '+y+' 100 '+y+'"/>').join('')}</svg>
  <div class="heroChoices">${figures.map((f,i)=>`<button data-choice="${i}" ${step===2?'':'disabled'}>${rules[i].name}<strong>${euro(f.amount)}${step===2?' ↗':''}</strong></button>`).join('')}</div></div></section>
@@ -44,35 +44,73 @@ function classic(step=0){
 }
 
 function filmPair(){
- return `<div class="filmPair"><button id="reel" aria-haspopup="dialog"><i></i>Play film</button><button id="whyFilm" aria-haspopup="dialog"><i></i>Why Dubsof?</button></div>`
+ return '<div class="filmPair"><button id="reel" aria-haspopup="dialog"><i></i>Play film</button></div>'
 }
-function watchFilm(which='founder'){
- const why=which==='why',brief=which==='founder',key=brief?'founder':why?'why':'thread'
- const transcript=brief?'Twenty tonnes delivered. Sixteen accepted. What should the customer pay? At eighty euros a tonne, that difference puts three hundred and twenty euros in question. I built Thread to explore a problem in custom business software. How do you capture a rule that only comes up when something goes wrong? Here, the agreement bills half the disputed weight. That makes eighteen billable tonnes. Fourteen hundred and forty euros. Dispatch attaches the docket. Accounts checks the draft. And if the weight changes, the approval clears. Try order one hundred and three in Thread.':why?"Why did I build Thread? Reading Dubsof's founders' letter, one detail stayed with me. They spend time with businesses to learn how work actually gets done. So I asked a question. What could an invoice history miss? Imagine a customer accepts only part of a delivery. Two rules can agree on every past invoice, then disagree on this one. Thread makes that difference visible, so the team knows what to ask before switching systems. That's the kind of software I want to build.":"Every delivery tells a story. But what happens when the numbers disagree? The driver signs for twenty tonnes. The customer accepts sixteen. Which number goes on the invoice? Meet Thread. One place to follow an order, from dispatch to approval. Here, the agreement says to bill half of anything in dispute. So those four tonnes? Two go on the bill. At eighty euros a tonne, that brings the draft to fourteen hundred and forty euros. Accounts can check the calculation, approve it, and see exactly what changed. Thread. Every decision, back to its source. Fictional example \u00b7 \u20ac1,600 full load \u00b7 \u20ac1,440 draft \u00b7 \u20ac160 difference."
- const content=`<div class="miniScreen"><div class="playerTabs"><button data-film="founder" aria-pressed="${brief}">Case · 35s</button><button data-film="thread" aria-pressed="${!why&&!brief}">Product · 42s</button><button data-film="why" aria-pressed="${why}">Why Dubsof · 32s</button></div>
- <video aria-label="${why?'Why I built Thread':brief?'The disputed delivery case study':'Thread product film'}" controls autoplay playsinline src="${key}.mp4${brief?'?cut=103':''}"><track kind="captions" src="${key}.vtt${brief?'?cut=103':''}" srclang="en" label="English"></video>
- <div class="filmNote">${why?'Inspired by <a href="https://dubsof.com/letter" target="_blank" rel="noopener">Dubsof’s founders’ letter ↗</a>. Independent work, unaffiliated with Dubsof.':'A disputed delivery at fictional Ferrybank Aggregates.'} <small>AI narration</small></div>
- ${brief?'<a class="briefLink" href="brief.pdf?edition=52" target="_blank" rel="noopener">Open the four-slide case study ↗</a>':''}
- <details class="transcript"><summary>English transcript</summary><p>${safe(transcript)}</p></details></div>`
- if(dialog.open&&dialog.classList.contains('cinema')){
-  const previous=$('#modal video'),volume=previous.volume,muted=previous.muted,captions=previous.textTracks[0]?.mode
-  previous.pause();$('#modal').innerHTML=content
-  const current=$('#modal video')
-  current.volume=volume;current.muted=muted
-  if(captions==='showing'&&current.textTracks[0])current.textTracks[0].mode='showing'
-  $('#modal [aria-pressed=true]').focus()
- }else{
-  dialog.classList.add('cinema');modal(content)
+function filmList(){
+ return [
+  {key:'founder',name:'Case',duration:35,title:'Who pays for the difference?',route:'orders',action:'Review the order',cut:103,script:"Twenty tonnes delivered. Sixteen accepted. What should the customer pay? At eighty euros a tonne, that difference puts three hundred and twenty euros in question. I built Thread to explore a problem in custom business software. How do you capture a rule that only comes up when something goes wrong? Here, the agreement bills half the disputed weight. That makes eighteen billable tonnes. Fourteen hundred and forty euros. Dispatch attaches the docket. Accounts checks the draft. And if the weight changes, the approval clears. Try order one hundred and three in Thread."},
+  {key:'thread',name:'Product',duration:35,title:'Would you approve this invoice?',route:'deliveries',action:'Open delivery desk',cut:104,script:"Would you approve this invoice? Before you decide, follow order one hundred and three through Thread. Dispatch records twenty tonnes. The customer accepts sixteen. Open the docket, then check the customer agreement. Half the disputed weight is billable. That brings the draft to fourteen hundred and forty euros. Now change just one number. Seventeen tonnes accepted. The amount changes, and the old approval clears. Accounts can see what changed before they sign off again. Open the delivery desk and try it yourself."},
+  {key:'why',name:'Why Dubsof',duration:28,title:'Right invoices. Wrong rule?',route:'rules',action:'Test a billing rule',cut:104,script:"What if every invoice was right, but the software learned the wrong rule? Reading the Dubsof founders’ letter, I kept thinking about what stays in people’s heads. So I built Thread to test a simple idea. Two rules can match every full delivery. Dispute four tonnes, and suddenly they disagree. Now you know what to ask the customer. Who pays for the difference? That’s the question I’d want to catch before switching systems."}
+ ]
+}
+function filmShelf(){
+ return '<section class="filmShelf" aria-label="Thread films">'+filmList().map(f=>`
+  <button class="filmCard film-${f.key}" data-watch="${f.key}" aria-haspopup="dialog">
+   <span class="still" aria-hidden="true"></span>
+   <span class="filmMeta"><i aria-hidden="true"></i>${f.name} · ${f.duration}s</span>
+   <strong>${f.title}</strong>
+  </button>`).join('')+'</section>'
+}
+function cinemaView(html){
+ const overlay=$('#modal')
+ if(dialog.open)overlay.innerHTML=html
+ else{
+  dialog.classList.add('cinema')
+  modal(html)
   dialog.addEventListener('close',()=>{
    dialog.classList.remove('cinema')
-   if($('#modal .miniScreen')){$('#modal video').pause();$('#modal').replaceChildren()}
+   if(overlay.querySelector('.miniScreen,.filmShelf')){
+    overlay.querySelector('video')?.pause()
+    overlay.replaceChildren()
+   }
   },{once:true})
  }
+}
+function chooseFilm(){
+ cinemaView('<h2 class="chooseTitle">Choose a film</h2>'+filmShelf())
+ bindCards()
+ $('#modal [data-watch]').focus()
+}
+function watchFilm(which,play=true){
+ const films=filmList(),f=films.find(item=>item.key===which)
+ if(!f)return
+ const prev=$('#modal video')
+ const volume=prev?.volume,muted=prev?.muted,captions=prev?.textTracks[0]?.mode
+ prev?.pause()
+ const link='https://shaikarham.github.io/thread-operations/#film/'+f.key
+ cinemaView(`<div class="miniScreen"><div class="playerTabs">${films.map(item=>`<button data-film="${item.key}" aria-pressed="${item===f}">${item.name} · ${item.duration}s</button>`).join('')}</div>
+  <video aria-label="${f.title}" controls ${play?'autoplay':''} playsinline poster="${f.key}-cover.webp" preload="metadata" src="${f.key}.mp4?cut=${f.cut}"><track kind="captions" src="${f.key}.vtt?cut=${f.cut}" srclang="en" label="English"></video>
+  <div class="filmActions"><button id="filmGo">${f.action} →</button><button id="copyFilm">Copy film link</button>${f.key==='founder'?'<a class="briefLink" href="brief.pdf?edition=52" target="_blank" rel="noopener">Case study ↗</a>':''}</div>
+  <div class="filmNote">${f.key==='why'?'Inspired by <a href="https://dubsof.com/letter" target="_blank" rel="noopener">Dubsof’s founders’ letter ↗</a>. Independent work, unaffiliated with Dubsof.':'A disputed delivery at fictional Ferrybank Aggregates.'} <small>Synthetic example · AI narration</small></div>
+  <details class="transcript"><summary>English transcript</summary><p>${safe(f.script)}</p></details></div>`)
+ const v=$('#modal video')
+ if(prev){v.volume=volume;v.muted=muted}
+ if(captions==='showing'&&v.textTracks[0])v.textTracks[0].mode='showing'
+ $('#modal [aria-pressed=true]').focus()
  all('[data-film]').forEach(b=>b.onclick=()=>watchFilm(b.dataset.film))
+ $('#filmGo').onclick=()=>navigate(f.route)
+ $('#copyFilm').onclick=async ev=>{
+  const button=ev.currentTarget
+  try{await navigator.clipboard.writeText(link);button.textContent='Link copied'}
+  catch{window.prompt('Copy this film link',link)}
+ }
+}
+function bindCards(){
+ all('[data-watch]').forEach(b=>b.onclick=()=>watchFilm(b.dataset.watch))
 }
 function bindFilms(){
- if($('#reel'))$('#reel').onclick=()=>watchFilm()
- if($('#whyFilm'))$('#whyFilm').onclick=()=>watchFilm('why')
+ if($('#reel'))$('#reel').onclick=chooseFilm
+ bindCards()
 }
 function refreshContext(){
  const el=$('#contextStrip')
@@ -145,7 +183,7 @@ function aboutPage(){
  ['Portfolio','Analytics and business systems','https://arham-bi.vercel.app/']]
  main.innerHTML=`<div class="hub profilePage"><div class="summaryBand"><div><h1>About Thread</h1><p>From a delivery docket to a reviewed invoice.</p><div class="quick">${filmPair()}</div></div><img src="yard.svg" alt=""></div>
  <section class="lower bio" id="about"><div><div class="overline">The problem</div><h2>Which tonnes count?</h2></div>
- <div><p>A signed docket says what arrived. It rarely tells accounts what to charge when a customer disputes part of the load. Thread checks the dated agreement against worked examples, shows the calculation and leaves approval with a person.</p><p>Ferrybank and its records are fictional. The sample desk runs locally. Team room saves shared records and any files you choose to attach. Sharing the public link never grants access to your workspace.</p><div class="quick"><button id="shareDesk">Share Thread ↗</button><a href="brief.pdf?edition=52" target="_blank" rel="noopener">Case study ↗</a><a href="founder.mp4?cut=103" download="Thread-Case.mp4">Case film ↓</a><a href="thread.mp4" download="Thread.mp4">Product film ↓</a><a href="why.mp4" download="Why-Thread.mp4">Why Dubsof ↓</a></div><output id="shareNote"></output></div></section>
+ <div><p>A signed docket says what arrived. It rarely tells accounts what to charge when a customer disputes part of the load. Thread checks the dated agreement against worked examples, shows the calculation and leaves approval with a person.</p><p>Ferrybank and its records are fictional. The sample desk runs locally. Team room saves shared records and any files you choose to attach. Sharing the public link never grants access to your workspace.</p><div class="quick"><button id="shareDesk">Share Thread ↗</button><a href="brief.pdf?edition=52" target="_blank" rel="noopener">Case study ↗</a><a href="founder.mp4?cut=103" download="Thread-Case.mp4">Case film ↓</a><a href="thread.mp4?cut=104" download="Thread.mp4">Product film ↓</a><a href="why.mp4?cut=104" download="Why-Thread.mp4">Why Dubsof ↓</a></div><output id="shareNote"></output></div></section>
  <section class="lower bio" id="motivation"><div><div class="overline">Why Dubsof?</div><h2>Learning the exceptions</h2></div><div><p>In <a href="https://dubsof.com/letter" target="_blank" rel="noopener">their founders’ letter</a>, Dubsof describe learning how businesses work in person. That made me wonder which questions an invoice history could leave unanswered.</p><p>Thread is my independent exploration of that question. Dubsof did not commission or endorse it.</p><button id="storyFilm">Watch the builder story</button></div></section>
  <section class="lower bio" id="builder"><div><div class="overline">About the builder</div><h2>Shaik Arham Saquib</h2><a href="https://github.com/ShaikArham" target="_blank" rel="noopener">GitHub ↗</a></div>
  <div><p>I’m based in Dublin and hold an MSc in Computing (Data Analytics) from DCU. My work at Hitachi Digital Services involved SQL, Oracle reporting and investigating problems in business systems.</p><p>I built Thread around a question I care about. When the numbers disagree, can the person making the decision see exactly why?</p></div></section>
@@ -292,6 +330,11 @@ function reflectScreen(route){
  document.title='Thread · '+(main.querySelector('h1')?.textContent||route)
 }
 function navigate(route,write=true){
+ if(route.startsWith('film/')){
+  navigate('',false)
+  watchFilm(route.slice(5),false)
+  return
+ }
  const shared=typeof TeamRoom!=='undefined'&&TeamRoom.handles(route)
  if(typeof TeamRoom!=='undefined')TeamRoom.stop()
  if(dialog.open)dialog.close()
@@ -350,6 +393,7 @@ function overview(book=firm,target=main,id=focusOrder,controlHold=''){
  line('M150 177 C320 177 292 83 495 83','cool')+line('M150 177 C320 177 292 271 495 271','warm')+line('M495 83 C692 83 680 177 850 177','cool')+line('M495 271 C692 271 680 177 850 177','warm')
  target.innerHTML=`<div class="atlas">
  <div class="atlasBar"><div>Overview <span>/</span> Ferrybank Aggregates</div>${target===main?filmPair():''}</div>
+ ${target===main?filmShelf():''}
  <div class="atlasIntro"><div><h1>${title}</h1><p>${intro}</p></div><button id="startDemo">Order walkthrough <span>→</span></button></div>
  <section class="canvasBox" aria-label="Interactive order flow">
  <div class="mapHead"><div><i></i>${safe(customer)}</div>${compare?'<div role="group" aria-label="Compare delivery scenarios" class="scenarioSwitch"><button data-case="full" aria-pressed="false">Full load</button><button data-case="partial" aria-pressed="true">Disputed load</button></div>':`<span>${target===main?'Sample workspace':'Shared · #'+o.id}</span>`}</div>

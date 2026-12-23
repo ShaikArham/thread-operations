@@ -128,3 +128,50 @@ body.inside .gallery [data-link] strong{display:block}
  .historyFilters select{font-size:16px}
 }
 
+
+/* Film library */
+.filmShelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
+body button.filmCard{isolation:isolate;position:relative;overflow:hidden;text-align:left;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:24px;padding:20px;border:0;border-radius:20px;color:#fff;background:#062d30;min-height:clamp(170px,14vw,208px);transition:transform .32s,box-shadow .32s}
+.filmCard .still,.filmCard:after{position:absolute;inset:0;z-index:-1;content:"";transition:transform .65s}
+.film-founder .still{background:url(order103.webp) center 63% /cover}
+.filmCard:after{background:linear-gradient(0deg,#031e20f7,transparent 90%),linear-gradient(100deg,#021f2166,transparent)}
+.film-thread .still{background:url(art-invoice.svg) right -28px top -14px/74% auto no-repeat,radial-gradient(ellipse at 70% 20%,#85d5b9,#165952 75%)}
+.film-why .still{background:url(art-doc.svg) right -30px top -7px/76% auto no-repeat,radial-gradient(ellipse at 70% 20%,#efa65e,#82471e 80%)}
+.film-why:after{background:linear-gradient(0deg,#321a0af5,transparent 96%),linear-gradient(100deg,#361e1166,transparent)}
+.filmCard strong{font:normal clamp(23px,2.1vw,32px)/1.07 Georgia,serif;letter-spacing:-.035em;text-wrap:balance;max-width:16ch}
+.filmMeta{display:flex;gap:9px;align-items:center;font:750 13px Manrope;letter-spacing:0;border-radius:30px;background:#061e20c7;padding:5px 13px 5px 5px}
+.filmMeta i{display:grid;place-items:center;background:#fff;border-radius:50%;width:30px;height:30px}
+.filmMeta i:before{content:"";border:5px solid transparent;border-left:8px solid #123635;transform:translateX(4px)}
+.filmCard:is(:hover,:focus-visible) .still{transform:scale(1.09)}
+body button.filmCard:hover{transform:translateY(-3px);box-shadow:0 12px 26px #10383325}
+dialog.cinema{width:min(960px,96vw);max-height:94dvh;overflow:auto;padding:16px}
+.cinema::backdrop{background:#03191bd6;backdrop-filter:blur(7px)}
+.cinema .chooseTitle{color:white;font:normal 32px Georgia;margin:4px 8px 20px}
+.cinema .filmShelf{margin:0}
+.cinema .filmCard{border:1px solid #ffffff32}
+.cinema .miniScreen video{max-height:65dvh;background:#021717}
+.cinema .filmActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 6px 0}
+.cinema .filmActions button,.cinema .filmActions a{background:#24494a;border:0;border-radius:24px;padding:10px 15px;font:700 13px Manrope;color:white;margin:0;text-decoration:none}
+.cinema .filmActions #filmGo{background:#b4f5d6;color:#103536}
+.cinema .filmActions :is(a,button):hover{background:white;color:#092f30}
+@media(max-width:1050px){
+ .filmShelf{gap:9px}
+ body button.filmCard{padding:14px}
+ .filmMeta{font-size:12px}
+}
+@media(max-width:740px){
+ .filmShelf{grid-template-columns:1fr;margin:14px 0}
+ body button.filmCard{justify-content:center;min-height:100px;gap:6px;border-radius:15px;padding:12px 15px}
+ .filmCard strong{font-size:21px;max-width:75%}
+ .filmCard .still{background-position:right center;background-size:46% auto}
+ .film-founder .still{background-size:cover;background-position:center 65%}
+ .filmCard:after,.film-why:after{background:linear-gradient(90deg,#062326 5%,#092c2fd9 50%,transparent)}
+ .film-why:after{background:linear-gradient(90deg,#42200e 5%,#42200ed9 50%,transparent)}
+ .filmMeta{padding:0;background:transparent}
+ .filmMeta i{width:23px;height:23px}
+ dialog.cinema{padding:10px}
+ .cinema .playerTabs{gap:1px}
+ .cinema .playerTabs button{padding:9px 5px;font-size:11px}
+ .cinema .filmActions button,.cinema .filmActions a{font-size:12px;padding:9px 10px}
+}
+@media(prefers-reduced-motion:reduce){.filmCard .still,body button.filmCard{transition:none!important}}
