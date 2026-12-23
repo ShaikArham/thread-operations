@@ -1,0 +1,113 @@
+#room{max-width:1120px;margin:20px auto;color:#102f30;line-height:1.55}
+#room h1{font-size:clamp(34px,4vw,54px);letter-spacing:-.055em;margin:4px 0}
+#room h2{font-size:23px;margin:8px 0 16px;letter-spacing:-.03em}
+#room h3{margin:26px 0 8px;font-size:17px}
+#room small{display:block;color:#48726f;font-size:12px;font-weight:700;letter-spacing:.025em}
+#room p{color:#486160;font-size:14px;margin:10px 0 20px}
+#room article{background:#fff;border:1px solid #d5e4dd;padding:clamp(16px,2.4vw,32px);border-radius:22px;min-width:0;box-shadow:0 12px 28px #133b3510;scroll-margin-top:90px}
+#room article img{width:120px;height:86px;object-fit:contain}
+.rmSplit{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.rmSplit.ledger{grid-template-columns:minmax(245px,1fr) 2fr}
+.rmActions,.rmLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.rmLine{justify-content:space-between}
+#room button:where(:not([data-node])){border:1px solid #cddfda;padding:10px 14px;min-height:44px;background:white;color:#17453f;border-radius:12px;font-size:14px;font-weight:700;transition:background .2s,transform .2s}
+#room button:where(:not([data-node])):hover,#room .chosen{background:#d9f7e9;transform:translateY(-1px)}
+#room .solid{background:#114840;color:white}
+#room .solid:hover{background:#186356}
+#room .danger{color:#a03933}
+#room label{display:block;color:#43605b;font-size:13px;font-weight:700;margin:10px 0}
+#room input,#room select,#roomCode{display:block;width:100%;margin:5px 0;padding:12px;border:1px solid #bdd4cc;background:#fbfdfc;color:#153932;border-radius:10px;font-size:16px}
+#room .rmActions label{width:132px}
+#room .rmList{max-height:70vh;overflow:auto}
+#room .rmList button{text-align:left;display:block;width:100%;margin-top:7px;line-height:1.7}
+.rmBill{background:#102f30;color:#d4ede6;padding:20px;border-radius:16px;font-size:14px}
+#room .rmBill small{color:#a5e8cf}
+.rmBill strong{display:block;font-size:34px;color:white;margin-bottom:8px}
+.rmEvent{border-top:1px solid #e1ece6;padding:14px 0;overflow-wrap:anywhere}
+#roomInfo{min-height:24px;color:#88501e;font-size:14px}
+@media(max-width:800px){.rmSplit,.rmSplit.ledger{grid-template-columns:minmax(0,1fr)}#room .rmList{max-height:238px}#room .rmActions button{padding:9px 10px}#room{margin:12px auto}}
+.sections a[data-route=shared]{--glyph:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.8%27%3E%3Cpath d=%27M6 17a4 4 0 0 1-1-8 7 7 0 0 1 14 1 4 4 0 0 1-1 7Z M9 13l2 2 4-5%27/%3E%3C/svg%3E")}
+#room .rmMeta{padding:10px 18px;background:#e8f1ec;border-radius:16px}
+#room .rmMeta label{margin:0;max-width:100%}
+#room textarea{width:100%;display:block;border:1px solid #bdd4cc;background:#fbfdfc;padding:14px;border-radius:10px;font:16px monospace;min-height:110px}
+#room #sharedMap .atlasIntro h1{font-size:clamp(24px,3vw,40px)}
+#room #sharedMap .atlasBar{display:none}
+#room #sharedMap .atlasLinks button{white-space:normal}
+#room #rmReplay{margin:20px 0}
+#room #roomInfo:not(:empty){position:sticky;top:68px;z-index:3;background:#fff8e9;border-radius:10px;padding:8px 12px}
+#room #roomInfo:empty{min-height:0}
+#room .rmTask{background:#edf6f1;border-radius:12px;padding:12px 16px;margin:12px 0;overflow-wrap:anywhere}
+#room .rmTask form{margin:6px 0 0}
+#room .rmTask select{flex:1;min-width:120px}
+#room .rmTask q{display:block;margin-top:8px}
+#room .rmStage{padding:10px 0;border-bottom:1px solid #e6eeea}
+#room .rmStage summary{cursor:pointer;font-size:14px;font-weight:650}
+.rmStage summary span{display:block;height:9px;background:#edf3f0;border-radius:20px;margin-top:8px;overflow:hidden}
+.rmStage summary i{display:block;height:100%;background:#167665;border-radius:20px}
+.rmStage:nth-of-type(3) summary i{background:#bd7135}
+#room .rmTabs button{font-size:13px;padding:8px 11px;min-height:40px}
+@media(max-width:600px){#room .rmTabs{gap:5px}#room .rmTabs button{font-size:12px;padding:7px 9px}#room .rmMeta{padding:8px 12px}#room .rmMeta label{width:100%}#room .rmMeta select{font-size:14px}}
+/* Connected workspace */
+#room{--sea:#106953;--edge:#dce7e1;margin-top:8px}
+#room h1{font-size:clamp(32px,3.8vw,48px);line-height:1.08}
+#room article{border-color:var(--edge);box-shadow:0 3px 4px #123b3003,0 10px 32px #123b3007}
+#room .rmMeta{margin:8px 0 0;padding:10px 16px;gap:12px;background:linear-gradient(112deg,#123431,#185145);color:white}
+#room .rmMeta label{display:flex;align-items:center;gap:14px;color:#bfdfd1;font-size:12px}
+#room .rmMeta small{color:#d5eee3;margin-left:auto}
+#room .rmMeta select{margin:0;width:auto;max-width:100%;border:0;background:#ffffff13;color:white;font-size:14px;cursor:pointer}
+#room .rmMeta option{color:#123431;background:white}
+#room .rmMeta button{background:transparent;color:white;border:1px solid #ffffff47;font-size:12px;padding:8px 12px;min-height:36px}
+#room .rmMeta button:hover{background:#ffffff20}
+#room .rmTabs{gap:4px;margin:4px 0 20px;border-bottom:1px solid #d5e1dc;padding:0 0 1px;overflow:auto;flex-wrap:nowrap;scrollbar-width:thin}
+#room .rmTabs button{background:transparent;border:none;border-radius:0;color:#526964;white-space:nowrap;min-height:48px;box-shadow:none}
+#room .rmTabs button[aria-pressed=true]{color:var(--sea);box-shadow:inset 0 -3px var(--sea)}
+#room .rmTabs button:hover{color:#062825;background:#e6f4ee}
+#room .rmList{padding:18px}
+#room .rmList button{padding:14px;border:1px solid transparent;border-bottom-color:#edf2ef}
+#room .rmList button[hidden]{display:none}
+#room .rmList .chosen{background:#e2f6ec;border-color:#96d6bd;box-shadow:inset 3px 0 var(--sea)}
+#room #rmSearch{margin:0 0 14px;font-size:16px;background:#f6faf8}
+#room .rmBill{background:radial-gradient(ellipse at 98% 0%,#287461,transparent 58%),#123633;padding:22px}
+#room .rmBill strong{font:500 clamp(34px,4vw,48px)/1.25 Georgia,serif;letter-spacing:-.04em}
+#room .rmArt{float:right;width:82px;height:68px}
+.rmJourney{display:grid;grid-template-columns:repeat(5,1fr);padding:0;list-style:none;margin:22px 0;color:#667d76;font-size:12px;font-weight:650;clear:both}
+.rmJourney li{text-align:center;position:relative}
+.rmJourney i{display:grid;place-items:center;margin:0 auto 6px;width:19px;height:19px;border-radius:50%;background:#dfebe5;color:white;font-style:normal;position:relative;z-index:1}
+.rmJourney li+li:before{content:'';position:absolute;top:9px;right:50%;width:100%;height:2px;background:#dfebe5}
+.rmJourney .done{color:#135646}
+.rmJourney .done i,.rmJourney li.done:before{background:#178468}
+.rmJourney [aria-current] i{box-shadow:0 0 0 5px #daf4e7,inset 0 0 0 6px #158364;background:white}
+#room .rmEvent{padding-left:16px;border:0;border-left:1px solid #d3e6dc;position:relative}
+.rmEvent:before{content:'';position:absolute;left:-4px;top:20px;border-radius:50%;height:7px;width:7px;background:#44a489}
+@media(prefers-reduced-motion:no-preference){#roomBody>article,#roomBody>.rmSplit,#sharedMap{animation:roomIn .27s ease-out}@keyframes roomIn{from{opacity:.5;transform:translateY(5px)}}.rmStage i{animation:barIn .5s ease-out;transform-origin:left}@keyframes barIn{from{transform:scaleX(0)}}}
+@media(max-width:850px){#room .rmMeta label{width:100%}#room .rmMeta select{width:100%;min-width:0}#room .rmMeta span{display:none}#room .rmMeta small{margin-left:0}#room .rmArt{width:55px;height:48px}#room .rmTabs{margin-bottom:12px}#room .rmJourney{font-size:10px}#room .rmMeta{padding:10px;gap:7px}#room .rmList{max-height:210px}#room #rmDetail{padding:15px}}
+@media(max-width:380px){#room .rmArt{display:none}#room .rmJourney{font-size:9px}#room .rmMeta small{font-size:10px}}
+#room .rmFile{margin:12px 0;padding:14px;background:#eef5f1;border-radius:12px}
+#room a{color:#106953;text-decoration:underline;font-size:14px}
+#room input[type=file]{font-size:13px;max-width:100%}
+#room .rmControls{margin-top:18px}
+#room .rmControls fieldset{margin:0;padding:0;border:0;min-width:0}
+#room .rmControls input[type=checkbox]{display:inline-block;width:18px;height:18px;vertical-align:middle;accent-color:#147362}
+#room .rmControls input[type=number]{max-width:170px}
+#room [data-form=role] select{width:auto;max-width:100%}
+#room .rmJourney li.done{background:transparent}
+#room .rmTabs button:focus-visible{outline:2px solid #22826b;outline-offset:-3px}
+.briefLink{display:inline-block;color:#b9f1d6;padding:6px 0;font-size:14px}
+/* Change only the acceptance scenario, without writing to the ledger. */
+.scenarioSwitch{display:flex;align-items:center;padding:4px;background:#ffffffa8;border:1px solid #c4dfd2;border-radius:26px;gap:2px}
+.scenarioSwitch button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 16px;font:750 13px Manrope;border-radius:22px;border:none;background:transparent;color:#27534c;transition:background .22s,color .22s}
+.scenarioSwitch button[aria-pressed=true]{background:#123d36;color:#fff;box-shadow:0 2px 6px #18342d24}
+.scenarioSwitch button:hover:not([aria-pressed=true]){background:#e2f6ec}
+.flowArt.cleanLoad .warm{--stroke:#138572}
+.flowArt.cleanLoad .trace{animation-duration:4s}
+.flowArt.cleanLoad [data-node="3"]{border-color:#187f64}
+.atlas .canvasBox:has(.cleanLoad){background:linear-gradient(130deg,#d9f6e8,#f2faf6)}
+.atlas .canvasBox:has(.cleanLoad) .mapKey span+span:before{background:#138572}
+.atlas .mapHead{flex-wrap:wrap}
+.atlas .mapHead:has(.scenarioSwitch){padding-top:14px}
+@media(min-width:851px){.atlas .atlasIntro h1{font-size:clamp(42px,4.1vw,65px)}.atlas .atlasIntro{align-items:center}}
+@media(max-width:620px){.atlas .mapHead:has(.scenarioSwitch){gap:10px}.scenarioSwitch{width:100%}.scenarioSwitch button{flex:1;padding:8px 3px;font-size:12px;min-height:40px}.atlas .mapHead:has(.scenarioSwitch)>div:first-child{display:none}.atlas .flowArt{margin-top:0}.atlas #inspectNode{max-width:100%;white-space:normal}}
+@media(prefers-reduced-motion:no-preference){.flowArt.cleanLoad [data-node="3"] img{animation:markResult .45s ease-out}@keyframes markResult{50%{transform:translateY(-5px) scale(1.05)}}}
+#room .rmTabs{position:relative;scroll-padding:14px;scroll-snap-type:x proximity}
+#room .rmTabs button{scroll-snap-align:start}
+#room button:focus-visible,.atlas button:focus-visible{outline:3px solid #097d68;outline-offset:3px}
